@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
 import math
 import os
@@ -443,7 +444,7 @@ class GestureDetector:
         is_audio_playing: Callable[[], bool] | None = None,
         is_ayah_paused: Callable[[], bool] | None = None,
         is_word_playing: Callable[[], bool] | None = None,
-        on_ayah_trigger: Callable[[str], None] | None = None,
+        on_ayah_trigger: Callable[[str, int | None], None] | Callable[[str], None] | None = None,
         on_ayah_pause: Callable[[], None] | None = None,
         on_ayah_resume: Callable[[], None] | None = None,
         on_word_trigger: Callable[[str, int], None] | None = None,
@@ -535,6 +536,33 @@ class GestureDetector:
             self.on_word_trigger(verse_key, word_index)
         return True
 
+    def _invoke_ayah_trigger(self, verse_key: str, word_index: int | None) -> None:
+        if self.on_ayah_trigger is None:
+            return
+        try:
+            sig = inspect.signature(self.on_ayah_trigger)
+            params = sig.parameters.values()
+            accepts_varargs = any(
+                p.kind == inspect.Parameter.VAR_POSITIONAL for p in params
+            )
+            positional_count = sum(
+                1
+                for p in params
+                if p.kind
+                in (
+                    inspect.Parameter.POSITIONAL_ONLY,
+                    inspect.Parameter.POSITIONAL_OR_KEYWORD,
+                )
+            )
+        except (TypeError, ValueError):
+            accepts_varargs = True
+            positional_count = 2
+
+        if accepts_varargs or positional_count >= 2:
+            self.on_ayah_trigger(verse_key, word_index)
+        else:
+            self.on_ayah_trigger(verse_key)
+
     def update(
         self,
         now: float,
@@ -544,7 +572,7 @@ class GestureDetector:
         word_index: int | None,
     ) -> GestureUpdate:
         """Advance Ayah-Flow tracking and double-tap word rescue detectors."""
-        ayah_to_fire: str | None = None
+        ayah_to_fire: tuple[str, int | None] | None = None
         pause_to_fire: bool = False
         resume_to_fire: bool = False
         word_to_fire: tuple[str, int] | None = None
@@ -576,7 +604,9 @@ class GestureDetector:
                         pause_to_fire = True
 
                 result.latched_verse_key = self._active_ayah
-                result.dwell_triggered = self._active_ayah is not None
+                result.dwell_triggered = (
+                    self._active_ayah is not None and not self._paused_by_leave
+                )
             else:
                 self._left_page_since = None
 
@@ -586,31 +616,29 @@ class GestureDetector:
                     self._active_word = None
                     self._y_history.clear()
                     result.latched_verse_key = self._active_ayah
-                    result.dwell_triggered = self._active_ayah is not None
-                elif verse_key == self._active_ayah:
+                    result.dwell_triggered = (
+                        self._active_ayah is not None and not self._paused_by_leave
+                    )
+                elif verse_key == self._active_ayah and not self._paused_by_leave:
                     # Gliding across words inside the active ayah: never restarts recitation
                     self._pending_ayah = None
-                    if not word_playing:
-                        if self._paused_by_leave:
-                            self._paused_by_leave = False
+                    if not word_playing and self._paused_for_word is not None:
+                        w_vk, w_idx, w_xy = self._paused_for_word
+                        slid_away = (
+                            (word_index is not None and (verse_key, word_index) != (w_vk, w_idx))
+                            or math.hypot(page_xy[0] - w_xy[0], page_xy[1] - w_xy[1]) > 0.025
+                        )
+                        if slid_away:
+                            self._paused_for_word = None
                             if ayah_paused:
                                 resume_to_fire = True
-                        elif self._paused_for_word is not None:
-                            w_vk, w_idx, w_xy = self._paused_for_word
-                            slid_away = (
-                                (word_index is not None and (verse_key, word_index) != (w_vk, w_idx))
-                                or math.hypot(page_xy[0] - w_xy[0], page_xy[1] - w_xy[1]) > 0.025
-                            )
-                            if slid_away:
-                                self._paused_for_word = None
-                                if ayah_paused:
-                                    resume_to_fire = True
 
                     result.dwell_progress = 1.0
                     result.dwell_triggered = True
                     result.latched_verse_key = self._active_ayah
                 else:
-                    # Entered a different verse_key: block and reset dwell while word plays
+                    # Entered a new verse_key or returned after lifting off the page:
+                    # block and reset dwell while word plays
                     if word_playing:
                         self._pending_ayah = None
                         self._pending_ayah_start = now
@@ -631,7 +659,7 @@ class GestureDetector:
                             self._pending_ayah = None
                             self._paused_by_leave = False
                             self._paused_for_word = None
-                            ayah_to_fire = verse_key
+                            ayah_to_fire = (verse_key, word_index)
 
                     result.dwell_progress = progress
                     result.dwell_triggered = ayah_to_fire is not None
@@ -669,8 +697,8 @@ class GestureDetector:
             if not word_playing:
                 if resume_to_fire and self.on_ayah_resume is not None:
                     self.on_ayah_resume()
-                if ayah_to_fire is not None and self.on_ayah_trigger is not None:
-                    self.on_ayah_trigger(ayah_to_fire)
+                if ayah_to_fire is not None:
+                    self._invoke_ayah_trigger(ayah_to_fire[0], ayah_to_fire[1])
 
         return result
 
@@ -952,7 +980,7 @@ class VisionTracker:
         is_audio_playing: Callable[[], bool] | None = None,
         is_ayah_paused: Callable[[], bool] | None = None,
         is_word_playing: Callable[[], bool] | None = None,
-        on_ayah_trigger: Callable[[str], None] | None = None,
+        on_ayah_trigger: Callable[[str, int | None], None] | Callable[[str], None] | None = None,
         on_ayah_pause: Callable[[], None] | None = None,
         on_ayah_resume: Callable[[], None] | None = None,
         on_word_trigger: Callable[[str, int], None] | None = None,
@@ -1456,11 +1484,12 @@ if __name__ == "__main__":
     player = AudioPlayer()
     player.load_chapter(mp3_path, audio_data["timestamps"])
 
-    def _on_ayah_trigger(verse_key: str) -> None:
+    def _on_ayah_trigger(verse_key: str, word_index: int | None = 1) -> None:
         if player.is_word_playing():
             return
-        print(f"[AYAH FLOW] Start -> {verse_key}")
-        player.play_ayah(verse_key)
+        target_word = 1 if word_index is None else int(word_index)
+        print(f"[AYAH FLOW] Start -> {verse_key} (word {target_word})")
+        player.play_ayah_from_word(verse_key, target_word)
 
     def _on_ayah_pause() -> None:
         if player.pause_ayah():

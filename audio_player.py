@@ -92,14 +92,34 @@ class AudioPlayer:
 
     def play_ayah(self, verse_key: str) -> None:
         """Stop any active word sound and playback, seek to timestamp_from, and play ayah."""
+        self.play_ayah_from_word(verse_key, word_index=1)
+
+    def play_ayah_from_word(self, verse_key: str, word_index: int | None = 1) -> None:
+        """Play an ayah starting from the given word's segment start_ms through timestamp_to."""
         with self._lock:
             self._stop_word_sound_locked()
             entry = self._get_verse_entry_locked(verse_key)
-            start_ms = entry.get("timestamp_from")
-            end_ms = entry.get("timestamp_to")
-            if start_ms is None or end_ms is None:
+            timestamp_from = entry.get("timestamp_from")
+            timestamp_to = entry.get("timestamp_to")
+            if timestamp_from is None or timestamp_to is None:
                 raise AudioPlayerError(f"Missing timestamp_from/timestamp_to for verse '{verse_key}'.")
-            self._play_range_locked(verse_key, float(start_ms), float(end_ms))
+
+            start_ms = float(timestamp_from)
+            end_ms = float(timestamp_to)
+            target_word = 1 if word_index is None else int(word_index)
+            if target_word > 1:
+                for segment in entry.get("segments") or ():
+                    if (
+                        isinstance(segment, (list, tuple))
+                        and len(segment) >= 3
+                        and segment[0] is not None
+                        and segment[1] is not None
+                        and int(segment[0]) == target_word
+                    ):
+                        start_ms = float(segment[1])
+                        break
+
+            self._play_range_locked(verse_key, start_ms, end_ms)
 
     def pause_ayah(self) -> bool:
         """Pause active ayah playback and freeze its monotonic stop timer."""
@@ -367,6 +387,11 @@ def load_chapter(mp3_path: str | Path, timestamps: list[dict[str, Any]]) -> None
 def play_ayah(verse_key: str) -> None:
     """Play a single ayah using loaded timestamp boundaries."""
     _get_default_player().play_ayah(verse_key)
+
+
+def play_ayah_from_word(verse_key: str, word_index: int | None = 1) -> None:
+    """Play an ayah starting at the given word_index through timestamp_to."""
+    _get_default_player().play_ayah_from_word(verse_key, word_index=word_index)
 
 
 def pause_ayah() -> bool:
