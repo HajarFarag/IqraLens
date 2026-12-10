@@ -1,0 +1,1493 @@
+"""OpenCV + MediaPipe Hands finger tracker with homography calibration and gesture triggers."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import threading
+import time
+from collections import deque
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Callable, Protocol
+
+import cv2
+import mediapipe as mp
+import numpy as np
+import requests
+
+INDEX_FINGER_TIP = 8
+HAND_LANDMARKER_URL = (
+    "https://storage.googleapis.com/mediapipe-models/"
+    "hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"
+)
+CORNER_LABELS = ["Top-Left", "Top-Right", "Bottom-Right", "Bottom-Left"]
+PAGE_DST_CORNERS = np.array(
+    [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]],
+    dtype=np.float32,
+)
+
+
+class VisionTrackerError(RuntimeError):
+    """Raised when camera initialization, model loading, or calibration fails."""
+
+
+def ensure_hand_landmarker_model(
+    model_path: str | Path = "./cache/hand_landmarker.task",
+) -> Path:
+    """Ensure the MediaPipe HandLandmarker .task asset exists locally."""
+    dest = Path(model_path)
+    if dest.is_file() and dest.stat().st_size > 0:
+        return dest
+
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    response = requests.get(HAND_LANDMARKER_URL, timeout=60)
+    if not response.ok:
+        raise VisionTrackerError(
+            f"Failed to download hand_landmarker.task ({response.status_code})."
+        )
+    tmp = dest.with_suffix(".task.part")
+    tmp.write_bytes(response.content)
+    tmp.replace(dest)
+    return dest
+
+
+class _HandLandmarkBackend(Protocol):
+    """Unified interface for MediaPipe Hands (legacy solutions or Tasks API)."""
+
+    def detect_index_tip(
+        self,
+        rgb_frame: np.ndarray,
+        timestamp_ms: int,
+    ) -> tuple[float, float, float] | None:
+        ...
+
+    def close(self) -> None:
+        ...
+
+
+class _SolutionsHandsBackend:
+    """MediaPipe legacy mp.solutions.hands backend."""
+
+    def __init__(self) -> None:
+        self._hands = mp.solutions.hands.Hands(
+            static_image_mode=False,
+            max_num_hands=1,
+            min_detection_confidence=0.5,
+            min_tracking_confidence=0.5,
+        )
+
+    def detect_index_tip(
+        self,
+        rgb_frame: np.ndarray,
+        timestamp_ms: int,
+    ) -> tuple[float, float, float] | None:
+        del timestamp_ms
+        result = self._hands.process(rgb_frame)
+        if not result.multi_hand_landmarks:
+            return None
+        tip = result.multi_hand_landmarks[0].landmark[INDEX_FINGER_TIP]
+        return float(tip.x), float(tip.y), float(tip.z)
+
+    def close(self) -> None:
+        self._hands.close()
+
+
+class _TasksHandLandmarkerBackend:
+    """MediaPipe Tasks API HandLandmarker backend (mediapipe >= 0.10.30 / 1.x)."""
+
+    def __init__(self, model_path: Path) -> None:
+        from mediapipe.tasks import python as mp_python
+        from mediapipe.tasks.python import vision as mp_vision
+
+        resolved = ensure_hand_landmarker_model(model_path)
+        options = mp_vision.HandLandmarkerOptions(
+            base_options=mp_python.BaseOptions(model_asset_path=str(resolved)),
+            running_mode=mp_vision.RunningMode.VIDEO,
+            num_hands=1,
+            min_hand_detection_confidence=0.5,
+            min_hand_presence_confidence=0.5,
+            min_tracking_confidence=0.5,
+        )
+        self._landmarker = mp_vision.HandLandmarker.create_from_options(options)
+
+    def detect_index_tip(
+        self,
+        rgb_frame: np.ndarray,
+        timestamp_ms: int,
+    ) -> tuple[float, float, float] | None:
+        mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
+        result = self._landmarker.detect_for_video(mp_image, timestamp_ms)
+        if not result.hand_landmarks:
+            return None
+        tip = result.hand_landmarks[0][INDEX_FINGER_TIP]
+        return float(tip.x), float(tip.y), float(tip.z)
+
+    def close(self) -> None:
+        self._landmarker.close()
+
+
+def create_hand_backend(model_path: str | Path = "./cache/hand_landmarker.task") -> _HandLandmarkBackend:
+    """Select mp.solutions.hands if available, otherwise mediapipe.tasks.vision.HandLandmarker."""
+    if hasattr(mp, "solutions") and hasattr(mp.solutions, "hands"):
+        return _SolutionsHandsBackend()
+    return _TasksHandLandmarkerBackend(Path(model_path))
+
+
+class PageLayout:
+    """Loads normalized verse and word bounding boxes for a Mushaf page."""
+
+    def __init__(self, layout_path: str | Path = "./page_layouts/page_1.json") -> None:
+        self.layout_path = Path(layout_path)
+        if not self.layout_path.is_file():
+            raise FileNotFoundError(f"Page layout file not found: {self.layout_path}")
+
+        data = json.loads(self.layout_path.read_text(encoding="utf-8"))
+        self.page: int = int(data.get("page", 1))
+        self.surah: int = int(data.get("surah", 1))
+        self.name: str = str(data.get("name", ""))
+        self.verses: list[dict[str, Any]] = data.get("verses", [])
+        self._verse_map: dict[str, dict[str, Any]] = {
+            str(v["verse_key"]): v for v in self.verses if v.get("verse_key")
+        }
+
+    @classmethod
+    def for_page(
+        cls,
+        page_number: int,
+        layouts_dir: str | Path = "./page_layouts",
+    ) -> PageLayout:
+        """Load custom layout for page_number if present, or auto-generate for Pages 3–604."""
+        page_num = int(page_number)
+        if not (1 <= page_num <= 604):
+            raise ValueError(f"page_number must be between 1 and 604, got {page_num}.")
+
+        target_dir = Path(layouts_dir)
+        layout_file = target_dir / f"page_{page_num}.json"
+        if layout_file.is_file():
+            return cls(layout_file)
+
+        if page_num <= 2:
+            raise FileNotFoundError(
+                f"Custom layout not found for Page {page_num}: {layout_file}"
+            )
+
+        from qf_client import generate_standard_page_layout
+
+        generate_standard_page_layout(page_num, output_dir=target_dir)
+        return cls(layout_file)
+
+    @staticmethod
+    def _contains(bbox: list[float] | tuple[float, ...], x: float, y: float) -> bool:
+        x_min, y_min, x_max, y_max = bbox
+        return x_min <= x <= x_max and y_min <= y <= y_max
+
+    def resolve(self, page_x: float, page_y: float) -> tuple[str | None, int | None]:
+        """Resolve normalized page coordinates (0..1, 0..1) to (verse_key, word_index)."""
+        if not (0.0 <= page_x <= 1.0 and 0.0 <= page_y <= 1.0):
+            return None, None
+
+        # Pass 1: exact word bounding box match (avoids multi-line verse bbox overlap)
+        for verse in self.verses:
+            verse_key = str(verse["verse_key"])
+            for word in verse.get("words", []):
+                w_bbox = word.get("bbox")
+                if w_bbox and self._contains(w_bbox, page_x, page_y):
+                    return verse_key, int(word["word_index"])
+
+        # Pass 2: fallback to outer verse bounding box
+        for verse in self.verses:
+            v_bbox = verse.get("bbox")
+            if v_bbox and self._contains(v_bbox, page_x, page_y):
+                return str(verse["verse_key"]), None
+
+        return None, None
+
+    def get_verse_bbox(self, verse_key: str) -> list[float] | None:
+        verse = self._verse_map.get(verse_key)
+        return verse.get("bbox") if verse else None
+
+    def get_word_bbox(self, verse_key: str, word_index: int) -> list[float] | None:
+        verse = self._verse_map.get(verse_key)
+        if not verse:
+            return None
+        for word in verse.get("words", []):
+            if int(word["word_index"]) == int(word_index):
+                return word.get("bbox")
+        return None
+
+    def update_verse_layout(
+        self,
+        verse_key: str,
+        verse_bbox: list[float],
+        word_bboxes: dict[int, list[float]],
+    ) -> None:
+        """Update normalized bounding boxes for a verse and its words in memory."""
+        verse = self._verse_map.get(verse_key)
+        if verse is None:
+            raise KeyError(f"Verse '{verse_key}' not found in layout.")
+        verse["bbox"] = [round(float(v), 4) for v in verse_bbox]
+        for word in verse.get("words", []):
+            wi = int(word["word_index"])
+            if wi in word_bboxes:
+                word["bbox"] = [round(float(v), 4) for v in word_bboxes[wi]]
+
+    def save(self, target_path: str | Path | None = None) -> Path:
+        """Persist the current layout back to JSON."""
+        dest = Path(target_path) if target_path is not None else self.layout_path
+        payload = {
+            "page": self.page,
+            "surah": self.surah,
+            "name": self.name,
+            "reading_direction": "rtl",
+            "verses": self.verses,
+        }
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        return dest
+
+
+DEFAULT_Y_OFFSET = 0.06
+
+
+class PageCalibrator:
+    """Manages 4-corner homography calibration and vertical pointer offset persistence."""
+
+    def __init__(
+        self,
+        calibration_path: str | Path = "./calibration.json",
+        default_y_offset: float = DEFAULT_Y_OFFSET,
+    ) -> None:
+        self.calibration_path = Path(calibration_path)
+        self._lock = threading.RLock()
+        self.src_corners_norm: list[list[float]] = []
+        self.homography: np.ndarray | None = None
+        self.inv_homography: np.ndarray | None = None
+        self.y_offset: float = float(default_y_offset)
+        self.calibrating: bool = False
+        self.pending_corners: list[list[float]] = []
+        self.load()
+
+    @property
+    def is_calibrated(self) -> bool:
+        with self._lock:
+            return self.homography is not None
+
+    def load(self) -> bool:
+        """Load homography matrix and y_offset from calibration.json if present."""
+        if not self.calibration_path.is_file():
+            return False
+        try:
+            payload = json.loads(self.calibration_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return False
+
+        loaded_offset = payload.get("y_offset")
+        matrix: np.ndarray | None = None
+        inv: np.ndarray | None = None
+        corners: list[list[float]] = []
+
+        if "homography" in payload:
+            try:
+                candidate = np.array(payload["homography"], dtype=np.float64)
+                if candidate.shape == (3, 3):
+                    inv = np.linalg.inv(candidate)
+                    matrix = candidate
+                    corners = payload.get("src_corners_norm", [])
+            except (ValueError, TypeError, np.linalg.LinAlgError):
+                matrix = None
+                inv = None
+
+        with self._lock:
+            if loaded_offset is not None:
+                self.y_offset = float(loaded_offset)
+            if matrix is not None and inv is not None:
+                self.homography = matrix
+                self.inv_homography = inv
+                self.src_corners_norm = corners
+                return True
+        return loaded_offset is not None
+
+    def save(self) -> None:
+        """Persist homography matrix (if calibrated) and y_offset to calibration.json."""
+        with self._lock:
+            payload: dict[str, Any] = {"y_offset": round(float(self.y_offset), 4)}
+            if self.homography is not None:
+                payload["src_corners_norm"] = self.src_corners_norm
+                payload["dst_corners_norm"] = PAGE_DST_CORNERS.tolist()
+                payload["homography"] = self.homography.tolist()
+        self.calibration_path.parent.mkdir(parents=True, exist_ok=True)
+        self.calibration_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+    def set_y_offset(self, offset: float, persist: bool = True) -> float:
+        """Set and optionally persist y_offset (clamped to 0.0..0.25)."""
+        clamped = round(min(0.25, max(0.0, float(offset))), 4)
+        with self._lock:
+            self.y_offset = clamped
+        if persist:
+            self.save()
+        return clamped
+
+    def start_calibration(self) -> None:
+        """Enter 4-corner click calibration mode."""
+        with self._lock:
+            self.calibrating = True
+            self.pending_corners = []
+
+    def reset_calibration(self) -> None:
+        """Clear the active homography matrix and remove calibration.json if present."""
+        with self._lock:
+            self.calibrating = False
+            self.pending_corners = []
+            self.src_corners_norm = []
+            self.homography = None
+            self.inv_homography = None
+        if self.calibration_path.is_file():
+            self.calibration_path.unlink()
+
+    def add_corner(self, cam_x_norm: float, cam_y_norm: float) -> bool:
+        """Record a clicked corner (0..1); computes and saves homography on the 4th click."""
+        with self._lock:
+            if not self.calibrating:
+                return False
+            self.pending_corners.append([float(cam_x_norm), float(cam_y_norm)])
+            if len(self.pending_corners) < 4:
+                return False
+
+            src = np.array(self.pending_corners[:4], dtype=np.float32)
+            matrix, _ = cv2.findHomography(src, PAGE_DST_CORNERS)
+            if matrix is None:
+                self.pending_corners = []
+                raise VisionTrackerError("Failed to compute homography from clicked corners.")
+            inv = np.linalg.inv(matrix)
+            self.src_corners_norm = self.pending_corners[:4]
+            self.homography = matrix
+            self.inv_homography = inv
+            self.pending_corners = []
+            self.calibrating = False
+
+        self.save()
+        return True
+
+    def camera_to_page(self, cam_x: float, cam_y: float) -> tuple[float, float]:
+        """Map normalized camera (x, y) to normalized Mushaf page (0..1, 0..1) coords."""
+        with self._lock:
+            matrix = self.homography
+        if matrix is None:
+            return float(cam_x), float(cam_y)
+
+        pts = np.array([[[cam_x, cam_y]]], dtype=np.float32)
+        mapped = cv2.perspectiveTransform(pts, matrix)[0][0]
+        return float(mapped[0]), float(mapped[1])
+
+    def page_bbox_to_camera_poly(
+        self,
+        bbox: list[float],
+        frame_width: int,
+        frame_height: int,
+    ) -> np.ndarray:
+        """Project a normalized page bbox [x_min, y_min, x_max, y_max] onto camera pixels."""
+        x1, y1, x2, y2 = bbox
+        corners = np.array(
+            [[[x1, y1], [x2, y1], [x2, y2], [x1, y2]]],
+            dtype=np.float32,
+        )
+        with self._lock:
+            inv = self.inv_homography
+
+        cam_norm = cv2.perspectiveTransform(corners, inv)[0] if inv is not None else corners[0]
+        pts = np.column_stack([cam_norm[:, 0] * frame_width, cam_norm[:, 1] * frame_height])
+        return np.round(pts).astype(np.int32)
+
+    def page_to_camera_px(
+        self,
+        page_x: float,
+        page_y: float,
+        frame_width: int,
+        frame_height: int,
+    ) -> tuple[int, int]:
+        """Project a normalized page coordinate (0..1, 0..1) back to camera pixels."""
+        with self._lock:
+            inv = self.inv_homography
+        if inv is not None:
+            pts = np.array([[[page_x, page_y]]], dtype=np.float32)
+            cam_norm = cv2.perspectiveTransform(pts, inv)[0][0]
+            cx, cy = float(cam_norm[0]), float(cam_norm[1])
+        else:
+            cx, cy = float(page_x), float(page_y)
+        return int(round(cx * frame_width)), int(round(cy * frame_height))
+
+
+@dataclass
+class GestureUpdate:
+    """Snapshot of gesture detector state for visual feedback."""
+
+    dwell_progress: float = 0.0
+    dwell_triggered: bool = False
+    latched_verse_key: str | None = None
+    word_triggered: tuple[str, int] | None = None
+
+
+class GestureDetector:
+    """Tracks Ayah-Flow dwell/pause/resume and double-tap word rescue gestures."""
+
+    def __init__(
+        self,
+        dwell_seconds: float = 0.5,
+        double_tap_window: float = 0.55,
+        leave_pause_seconds: float = 0.4,
+        word_cooldown: float = 1.5,
+        tap_dip_threshold: float = 0.012,
+        is_audio_playing: Callable[[], bool] | None = None,
+        is_ayah_paused: Callable[[], bool] | None = None,
+        is_word_playing: Callable[[], bool] | None = None,
+        on_ayah_trigger: Callable[[str], None] | None = None,
+        on_ayah_pause: Callable[[], None] | None = None,
+        on_ayah_resume: Callable[[], None] | None = None,
+        on_word_trigger: Callable[[str, int], None] | None = None,
+    ) -> None:
+        self._lock = threading.RLock()
+        self.dwell_seconds = float(dwell_seconds)
+        self.double_tap_window = float(double_tap_window)
+        self.leave_pause_seconds = float(leave_pause_seconds)
+        self.word_cooldown = float(word_cooldown)
+        self.tap_dip_threshold = float(tap_dip_threshold)
+        self.is_audio_playing = is_audio_playing
+        self.is_ayah_paused = is_ayah_paused
+        self.is_word_playing = is_word_playing
+        self.on_ayah_trigger = on_ayah_trigger
+        self.on_ayah_pause = on_ayah_pause
+        self.on_ayah_resume = on_ayah_resume
+        self.on_word_trigger = on_word_trigger
+
+        # Ayah-Flow state
+        self._active_ayah: str | None = None
+        self._pending_ayah: str | None = None
+        self._pending_ayah_start: float = 0.0
+        self._left_page_since: float | None = None
+        self._paused_by_leave: bool = False
+        self._paused_for_word: tuple[str, int, tuple[float, float]] | None = None
+
+        # Double-tap word rescue state (vertical y-dips only + 1.5s cooldown)
+        self._active_word: tuple[str, int] | None = None
+        self._word_tap_times: dict[tuple[str, int], deque[float]] = {}
+        self._y_history: deque[tuple[float, float]] = deque(maxlen=15)
+        self._last_dip_tap_time: float = -1.0
+        self._last_word_trigger_time: float = -float("inf")
+
+    def configure(
+        self,
+        dwell_seconds: float | None = None,
+        double_tap_window: float | None = None,
+        leave_pause_seconds: float | None = None,
+        word_cooldown: float | None = None,
+        tap_dip_threshold: float | None = None,
+    ) -> None:
+        """Update gesture timer thresholds at runtime."""
+        with self._lock:
+            if dwell_seconds is not None:
+                self.dwell_seconds = max(0.05, float(dwell_seconds))
+            if double_tap_window is not None:
+                self.double_tap_window = max(0.05, float(double_tap_window))
+            if leave_pause_seconds is not None:
+                self.leave_pause_seconds = max(0.05, float(leave_pause_seconds))
+            if word_cooldown is not None:
+                self.word_cooldown = max(0.0, float(word_cooldown))
+            if tap_dip_threshold is not None:
+                self.tap_dip_threshold = max(0.003, float(tap_dip_threshold))
+
+    def reset(self) -> None:
+        """Reset all active Ayah-Flow and double-tap gesture states."""
+        with self._lock:
+            self._active_ayah = None
+            self._pending_ayah = None
+            self._pending_ayah_start = 0.0
+            self._left_page_since = None
+            self._paused_by_leave = False
+            self._paused_for_word = None
+            self._active_word = None
+            self._word_tap_times.clear()
+            self._y_history.clear()
+
+    def trigger_word(
+        self,
+        now: float,
+        verse_key: str,
+        word_index: int,
+        page_xy: tuple[float, float] | None = None,
+    ) -> bool:
+        """Manually trigger word rescue (e.g. Space key) respecting 1.5s cooldown."""
+        with self._lock:
+            if (now - self._last_word_trigger_time) < self.word_cooldown:
+                return False
+            self._last_word_trigger_time = now
+            self._word_tap_times.clear()
+            self._pending_ayah = None
+            self._pending_ayah_start = now
+            if page_xy is not None:
+                self._paused_for_word = (verse_key, word_index, page_xy)
+            else:
+                self._paused_for_word = (verse_key, word_index, (0.0, 0.0))
+
+        if self.on_word_trigger is not None:
+            self.on_word_trigger(verse_key, word_index)
+        return True
+
+    def update(
+        self,
+        now: float,
+        page_xy: tuple[float, float] | None,
+        raw_y: float | None,
+        verse_key: str | None,
+        word_index: int | None,
+    ) -> GestureUpdate:
+        """Advance Ayah-Flow tracking and double-tap word rescue detectors."""
+        ayah_to_fire: str | None = None
+        pause_to_fire: bool = False
+        resume_to_fire: bool = False
+        word_to_fire: tuple[str, int] | None = None
+        result = GestureUpdate()
+
+        ayah_paused = bool(self.is_ayah_paused and self.is_ayah_paused())
+        word_playing = bool(self.is_word_playing and self.is_word_playing())
+        on_calibrated_page = (
+            page_xy is not None
+            and 0.0 <= page_xy[0] <= 1.0
+            and 0.0 <= page_xy[1] <= 1.0
+        )
+
+        with self._lock:
+            # 1. Left calibrated page area -> pause_ayah() after > 0.4s
+            if not on_calibrated_page:
+                self._pending_ayah = None
+                self._active_word = None
+                self._y_history.clear()
+
+                if self._active_ayah is not None:
+                    if self._left_page_since is None:
+                        self._left_page_since = now
+                    elif (
+                        not self._paused_by_leave
+                        and (now - self._left_page_since) > self.leave_pause_seconds
+                    ):
+                        self._paused_by_leave = True
+                        pause_to_fire = True
+
+                result.latched_verse_key = self._active_ayah
+                result.dwell_triggered = self._active_ayah is not None
+            else:
+                self._left_page_since = None
+
+                if verse_key is None:
+                    # Inside page margins/header (between ayahs): keep active_ayah latched
+                    self._pending_ayah = None
+                    self._active_word = None
+                    self._y_history.clear()
+                    result.latched_verse_key = self._active_ayah
+                    result.dwell_triggered = self._active_ayah is not None
+                elif verse_key == self._active_ayah:
+                    # Gliding across words inside the active ayah: never restarts recitation
+                    self._pending_ayah = None
+                    if not word_playing:
+                        if self._paused_by_leave:
+                            self._paused_by_leave = False
+                            if ayah_paused:
+                                resume_to_fire = True
+                        elif self._paused_for_word is not None:
+                            w_vk, w_idx, w_xy = self._paused_for_word
+                            slid_away = (
+                                (word_index is not None and (verse_key, word_index) != (w_vk, w_idx))
+                                or math.hypot(page_xy[0] - w_xy[0], page_xy[1] - w_xy[1]) > 0.025
+                            )
+                            if slid_away:
+                                self._paused_for_word = None
+                                if ayah_paused:
+                                    resume_to_fire = True
+
+                    result.dwell_progress = 1.0
+                    result.dwell_triggered = True
+                    result.latched_verse_key = self._active_ayah
+                else:
+                    # Entered a different verse_key: block and reset dwell while word plays
+                    if word_playing:
+                        self._pending_ayah = None
+                        self._pending_ayah_start = now
+                        progress = 0.0
+                    else:
+                        if self._pending_ayah != verse_key:
+                            self._pending_ayah = verse_key
+                            self._pending_ayah_start = now
+
+                        elapsed = max(0.0, now - self._pending_ayah_start)
+                        progress = (
+                            min(1.0, elapsed / self.dwell_seconds)
+                            if self.dwell_seconds > 0
+                            else 1.0
+                        )
+                        if progress >= 1.0:
+                            self._active_ayah = verse_key
+                            self._pending_ayah = None
+                            self._paused_by_leave = False
+                            self._paused_for_word = None
+                            ayah_to_fire = verse_key
+
+                    result.dwell_progress = progress
+                    result.dwell_triggered = ayah_to_fire is not None
+                    result.latched_verse_key = self._active_ayah
+
+                # 2. Double-tap word rescue ONLY (two downward y dips > 0.012 within 0.55s)
+                current_word = (verse_key, word_index) if (verse_key and word_index is not None) else None
+                if current_word is None:
+                    self._active_word = None
+                    self._y_history.clear()
+                else:
+                    if current_word != self._active_word:
+                        self._active_word = current_word
+                        self._y_history.clear()
+
+                    if raw_y is not None:
+                        self._y_history.append((now, raw_y))
+                        if self._detect_y_dip_locked(now):
+                            word_to_fire = self._record_tap_locked(current_word, now)
+                            if word_to_fire is not None:
+                                self._pending_ayah = None
+                                self._pending_ayah_start = now
+                                ayah_to_fire = None
+                                resume_to_fire = False
+                                if page_xy is not None:
+                                    self._paused_for_word = (word_to_fire[0], word_to_fire[1], page_xy)
+                                result.word_triggered = word_to_fire
+
+        if word_to_fire is not None:
+            if self.on_word_trigger is not None:
+                self.on_word_trigger(word_to_fire[0], word_to_fire[1])
+        else:
+            if pause_to_fire and self.on_ayah_pause is not None:
+                self.on_ayah_pause()
+            if not word_playing:
+                if resume_to_fire and self.on_ayah_resume is not None:
+                    self.on_ayah_resume()
+                if ayah_to_fire is not None and self.on_ayah_trigger is not None:
+                    self.on_ayah_trigger(ayah_to_fire)
+
+        return result
+
+    def _detect_y_dip_locked(self, now: float) -> bool:
+        """Detect a rapid downward y dip (> tap_dip_threshold) and rebound."""
+        if now - self._last_dip_tap_time < 0.08 or len(self._y_history) < 3:
+            return False
+
+        recent = [pt for pt in self._y_history if now - pt[0] <= 0.30]
+        if len(recent) < 3:
+            return False
+
+        ys = [pt[1] for pt in recent]
+        y_peak = max(ys[:-1])
+        cur_y = ys[-1]
+        if (y_peak - ys[0] > self.tap_dip_threshold) and (
+            y_peak - cur_y >= self.tap_dip_threshold * 0.4
+        ):
+            self._last_dip_tap_time = now
+            self._y_history.clear()
+            self._y_history.append((now, cur_y))
+            return True
+        return False
+
+    def _record_tap_locked(self, word_key: tuple[str, int], now: float) -> tuple[str, int] | None:
+        if (now - self._last_word_trigger_time) < self.word_cooldown:
+            self._word_tap_times.pop(word_key, None)
+            return None
+
+        taps = self._word_tap_times.setdefault(word_key, deque(maxlen=4))
+        while taps and now - taps[0] > self.double_tap_window:
+            taps.popleft()
+
+        if taps and now - taps[-1] < 0.04:
+            return None
+
+        taps.append(now)
+        if len(taps) >= 2:
+            taps.clear()
+            self._last_word_trigger_time = now
+            return word_key
+        return None
+
+
+class PageBoxMapper:
+    """Interactive mouse mapping mode ('m') for 7 ayahs + RTL word centers."""
+
+    def __init__(self, layout: PageLayout, calibrator: PageCalibrator) -> None:
+        self._layout = layout
+        self._calibrator = calibrator
+        self._lock = threading.RLock()
+        self.active: bool = False
+        self._verse_idx: int = 0
+        self._stage: str = "drag_ayah"  # 'drag_ayah' | 'click_words'
+        self._drag_start_cam: tuple[float, float] | None = None
+        self._drag_cur_cam: tuple[float, float] | None = None
+        self._current_ayah_bbox: list[float] | None = None
+        self._word_centers: list[tuple[float, float]] = []
+        self._mapped: dict[str, tuple[list[float], dict[int, list[float]]]] = {}
+
+    def start(self, layout: PageLayout) -> None:
+        with self._lock:
+            self._layout = layout
+            self.active = True
+            self._verse_idx = 0
+            self._stage = "drag_ayah"
+            self._drag_start_cam = None
+            self._drag_cur_cam = None
+            self._current_ayah_bbox = None
+            self._word_centers = []
+            self._mapped = {}
+
+    def cancel(self) -> None:
+        with self._lock:
+            self.active = False
+            self._drag_start_cam = None
+            self._drag_cur_cam = None
+            self._current_ayah_bbox = None
+            self._word_centers = []
+
+    def handle_mouse(self, event: int, cam_x: float, cam_y: float) -> bool:
+        """Handle OpenCV mouse drag/click events; returns True when all verses finish."""
+        with self._lock:
+            if not self.active or self._verse_idx >= len(self._layout.verses):
+                return False
+
+            verse = self._layout.verses[self._verse_idx]
+            word_count = len(verse.get("words", []))
+
+            if self._stage == "drag_ayah":
+                if event == cv2.EVENT_LBUTTONDOWN:
+                    self._drag_start_cam = (cam_x, cam_y)
+                    self._drag_cur_cam = (cam_x, cam_y)
+                elif event == cv2.EVENT_MOUSEMOVE and self._drag_start_cam is not None:
+                    self._drag_cur_cam = (cam_x, cam_y)
+                elif event == cv2.EVENT_LBUTTONUP and self._drag_start_cam is not None:
+                    x1, y1 = self._calibrator.camera_to_page(*self._drag_start_cam)
+                    x2, y2 = self._calibrator.camera_to_page(cam_x, cam_y)
+                    self._drag_start_cam = None
+                    self._drag_cur_cam = None
+                    bbox = [
+                        max(0.0, min(1.0, min(x1, x2))),
+                        max(0.0, min(1.0, min(y1, y2))),
+                        max(0.0, min(1.0, max(x1, x2))),
+                        max(0.0, min(1.0, max(y1, y2))),
+                    ]
+                    if (bbox[2] - bbox[0]) < 0.02 or (bbox[3] - bbox[1]) < 0.01:
+                        return False
+                    self._current_ayah_bbox = bbox
+                    self._word_centers = []
+                    if word_count == 0:
+                        return self._commit_current_verse_locked({})
+                    self._stage = "click_words"
+                elif event == cv2.EVENT_RBUTTONDOWN and self._verse_idx > 0:
+                    self._verse_idx -= 1
+                    prev_vk = str(self._layout.verses[self._verse_idx]["verse_key"])
+                    self._mapped.pop(prev_vk, None)
+                    self._current_ayah_bbox = None
+                    self._word_centers = []
+                return False
+
+            # stage == "click_words"
+            if event == cv2.EVENT_LBUTTONDOWN:
+                px, py = self._calibrator.camera_to_page(cam_x, cam_y)
+                self._word_centers.append((px, py))
+                if len(self._word_centers) >= word_count:
+                    word_boxes = self.compute_word_boxes(
+                        self._current_ayah_bbox or [0.0, 0.0, 1.0, 1.0],
+                        self._word_centers,
+                    )
+                    return self._commit_current_verse_locked(word_boxes)
+            elif event == cv2.EVENT_RBUTTONDOWN:
+                if self._word_centers:
+                    self._word_centers.pop()
+                else:
+                    self._stage = "drag_ayah"
+                    self._current_ayah_bbox = None
+            return False
+
+    def auto_split_current_words(self) -> bool:
+        """Evenly split the current ayah box RTL across its words ('s' shortcut)."""
+        with self._lock:
+            if not self.active or self._stage != "click_words" or self._current_ayah_bbox is None:
+                return False
+            verse = self._layout.verses[self._verse_idx]
+            n = len(verse.get("words", []))
+            ax1, ay1, ax2, ay2 = self._current_ayah_bbox
+            step = (ax2 - ax1) / max(1, n)
+            word_boxes = {
+                i + 1: [ax2 - (i + 1) * step, ay1, ax2 - i * step, ay2]
+                for i in range(n)
+            }
+            return self._commit_current_verse_locked(word_boxes)
+
+    def _commit_current_verse_locked(self, word_boxes: dict[int, list[float]]) -> bool:
+        verse = self._layout.verses[self._verse_idx]
+        vk = str(verse["verse_key"])
+        assert self._current_ayah_bbox is not None
+        self._mapped[vk] = (self._current_ayah_bbox, word_boxes)
+        self._current_ayah_bbox = None
+        self._word_centers = []
+        self._stage = "drag_ayah"
+        self._verse_idx += 1
+
+        if self._verse_idx >= len(self._layout.verses):
+            for mapped_vk, (v_bbox, w_boxes) in self._mapped.items():
+                self._layout.update_verse_layout(mapped_vk, v_bbox, w_boxes)
+            self._layout.save()
+            self.active = False
+            return True
+        return False
+
+    @staticmethod
+    def compute_word_boxes(
+        ayah_bbox: list[float],
+        rtl_centers: list[tuple[float, float]],
+    ) -> dict[int, list[float]]:
+        """Partition ayah_bbox into non-overlapping RTL word boxes from clicked word centers."""
+        ax1, ay1, ax2, ay2 = ayah_bbox
+        if not rtl_centers:
+            return {}
+
+        rows: list[list[tuple[int, float, float]]] = [[(1, rtl_centers[0][0], rtl_centers[0][1])]]
+        line_y_tol = max(0.025, (ay2 - ay1) * 0.28)
+        for idx, (cx, cy) in enumerate(rtl_centers[1:], start=2):
+            prev_row = rows[-1]
+            row_mean_y = sum(item[2] for item in prev_row) / len(prev_row)
+            prev_cx = prev_row[-1][1]
+            if (cx > prev_cx + 0.15) or (abs(cy - row_mean_y) > line_y_tol):
+                rows.append([(idx, cx, cy)])
+            else:
+                prev_row.append((idx, cx, cy))
+
+        rows.sort(key=lambda r: sum(item[2] for item in r) / len(r))
+        row_ys = [sum(item[2] for item in r) / len(r) for r in rows]
+
+        boxes: dict[int, list[float]] = {}
+        for r_idx, row in enumerate(rows):
+            ry1 = ay1 if r_idx == 0 else (row_ys[r_idx - 1] + row_ys[r_idx]) / 2.0
+            ry2 = ay2 if r_idx == len(rows) - 1 else (row_ys[r_idx] + row_ys[r_idx + 1]) / 2.0
+            row_rtl = sorted(row, key=lambda item: item[1], reverse=True)
+            for j, (word_index, cx, _) in enumerate(row_rtl):
+                wx2 = ax2 if j == 0 else (row_rtl[j - 1][1] + cx) / 2.0
+                wx1 = ax1 if j == len(row_rtl) - 1 else (cx + row_rtl[j + 1][1]) / 2.0
+                boxes[word_index] = [
+                    max(ax1, min(wx1, wx2)),
+                    max(ay1, min(ry1, ry2)),
+                    min(ax2, max(wx1, wx2)),
+                    min(ay2, max(ry1, ry2)),
+                ]
+        return boxes
+
+    def draw_overlay(self, canvas: np.ndarray) -> None:
+        """Render current box-mapping progress, drag rectangle, and word clicks onto canvas."""
+        h, w = canvas.shape[:2]
+        with self._lock:
+            if not self.active or self._verse_idx >= len(self._layout.verses):
+                return
+
+            for v_bbox, w_boxes in self._mapped.values():
+                v_poly = self._calibrator.page_bbox_to_camera_poly(v_bbox, w, h)
+                cv2.polylines(canvas, [v_poly], True, (180, 180, 60), 1)
+                for wb in w_boxes.values():
+                    w_poly = self._calibrator.page_bbox_to_camera_poly(wb, w, h)
+                    cv2.polylines(canvas, [w_poly], True, (80, 200, 120), 1)
+
+            if self._current_ayah_bbox is not None:
+                c_poly = self._calibrator.page_bbox_to_camera_poly(self._current_ayah_bbox, w, h)
+                cv2.polylines(canvas, [c_poly], True, (0, 215, 255), 2)
+
+            if self._drag_start_cam is not None and self._drag_cur_cam is not None:
+                p1 = (int(self._drag_start_cam[0] * w), int(self._drag_start_cam[1] * h))
+                p2 = (int(self._drag_cur_cam[0] * w), int(self._drag_cur_cam[1] * h))
+                cv2.rectangle(canvas, p1, p2, (0, 215, 255), 2)
+
+            for idx, (cx, cy) in enumerate(self._word_centers, start=1):
+                px, py = self._calibrator.page_to_camera_px(cx, cy, w, h)
+                cv2.circle(canvas, (px, py), 5, (50, 235, 100), -1)
+                cv2.putText(
+                    canvas, str(idx), (px + 6, py - 6),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (50, 235, 100), 2,
+                )
+
+            verse = self._layout.verses[self._verse_idx]
+            vk = verse["verse_key"]
+            n_words = len(verse.get("words", []))
+            if self._stage == "drag_ayah":
+                msg = (
+                    f"MAP {self._verse_idx + 1}/{len(self._layout.verses)} ({vk}): "
+                    "Drag box around Ayah (Right-click=back, Esc=cancel)"
+                )
+            else:
+                msg = (
+                    f"MAP {vk} word {len(self._word_centers) + 1}/{n_words} (RTL): "
+                    "Click word center ('s'=even split, Right-click=undo)"
+                )
+            cv2.putText(canvas, msg, (16, 32), cv2.FONT_HERSHEY_SIMPLEX, 0.58, (0, 215, 255), 2)
+
+
+class VisionTracker:
+    """Captures webcam frames in a background thread and resolves Mushaf finger gestures."""
+
+    WINDOW_NAME = "IqraLens - Mushaf Vision Tracker"
+
+    def __init__(
+        self,
+        camera_index: int = 0,
+        layout_path: str | Path | None = None,
+        page_number: int = 1,
+        layouts_dir: str | Path = "./page_layouts",
+        calibration_path: str | Path = "./calibration.json",
+        model_path: str | Path = "./cache/hand_landmarker.task",
+        dwell_seconds: float = 0.5,
+        double_tap_window: float = 0.55,
+        leave_pause_seconds: float = 0.4,
+        word_cooldown: float = 1.5,
+        ema_alpha: float = 0.35,
+        y_offset: float | None = None,
+        is_audio_playing: Callable[[], bool] | None = None,
+        is_ayah_paused: Callable[[], bool] | None = None,
+        is_word_playing: Callable[[], bool] | None = None,
+        on_ayah_trigger: Callable[[str], None] | None = None,
+        on_ayah_pause: Callable[[], None] | None = None,
+        on_ayah_resume: Callable[[], None] | None = None,
+        on_word_trigger: Callable[[str, int], None] | None = None,
+    ) -> None:
+        self.camera_index = int(camera_index)
+        self.layouts_dir = Path(layouts_dir)
+        self.layout = (
+            PageLayout(layout_path)
+            if layout_path is not None
+            else PageLayout.for_page(page_number, layouts_dir=self.layouts_dir)
+        )
+        self.calibrator = PageCalibrator(calibration_path)
+        self.mapper = PageBoxMapper(self.layout, self.calibrator)
+        self.model_path = Path(model_path)
+        self.ema_alpha = float(ema_alpha)
+        if y_offset is not None:
+            self.calibrator.set_y_offset(y_offset, persist=False)
+        self.y_offset = self.calibrator.y_offset
+        self._ema_xy: tuple[float, float] | None = None
+        self.gestures = GestureDetector(
+            dwell_seconds=dwell_seconds,
+            double_tap_window=double_tap_window,
+            leave_pause_seconds=leave_pause_seconds,
+            word_cooldown=word_cooldown,
+            is_audio_playing=is_audio_playing,
+            is_ayah_paused=is_ayah_paused,
+            is_word_playing=is_word_playing,
+            on_ayah_trigger=on_ayah_trigger,
+            on_ayah_pause=on_ayah_pause,
+            on_ayah_resume=on_ayah_resume,
+            on_word_trigger=on_word_trigger,
+        )
+
+        self._lock = threading.RLock()
+        self._stop_event = threading.Event()
+        self._thread: threading.Thread | None = None
+        self._latest_frame: np.ndarray | None = None
+        self._last_error: str | None = None
+        self._state: dict[str, Any] = {
+            "hand_detected": False,
+            "cam_xy": None,
+            "page_xy": None,
+            "verse_key": None,
+            "word_index": None,
+            "dwell_progress": 0.0,
+            "latched_verse_key": None,
+            "calibrated": self.calibrator.is_calibrated,
+            "calibrating": False,
+            "mapping": False,
+        }
+
+    def set_dwell_seconds(self, seconds: float) -> None:
+        """Update the ayah dwell trigger duration at runtime."""
+        self.gestures.configure(dwell_seconds=seconds)
+
+    def set_double_tap_window(self, seconds: float) -> None:
+        """Update the word double-tap detection window at runtime."""
+        self.gestures.configure(double_tap_window=seconds)
+
+    def set_word_cooldown(self, seconds: float) -> None:
+        """Update the cooldown between double-tap word triggers at runtime."""
+        self.gestures.configure(word_cooldown=seconds)
+
+    def set_ema_alpha(self, alpha: float) -> None:
+        """Update the EMA smoothing factor (0..1) at runtime."""
+        with self._lock:
+            self.ema_alpha = min(1.0, max(0.05, float(alpha)))
+
+    def set_y_offset(self, offset: float, persist: bool = True) -> float:
+        """Update the upward vertical pointer offset (subtracted from mapped_y) at runtime."""
+        updated = self.calibrator.set_y_offset(offset, persist=persist)
+        with self._lock:
+            self.y_offset = updated
+        return updated
+
+    def adjust_y_offset(self, delta: float, persist: bool = True) -> float:
+        """Increment or decrement y_offset in real time and save to calibration.json."""
+        with self._lock:
+            current = self.y_offset
+        return self.set_y_offset(current + delta, persist=persist)
+
+    def load_page_layout(self, layout_path: str | Path) -> None:
+        """Switch the active Mushaf page layout at runtime from a JSON file path."""
+        new_layout = PageLayout(layout_path)
+        with self._lock:
+            self.layout = new_layout
+        self.gestures.reset()
+
+    def load_page(
+        self,
+        page_number: int,
+        layouts_dir: str | Path | None = None,
+    ) -> PageLayout:
+        """Load page_layouts/page_{page_number}.json, auto-generating for Pages 3–604."""
+        target_dir = self.layouts_dir if layouts_dir is None else Path(layouts_dir)
+        new_layout = PageLayout.for_page(page_number, layouts_dir=target_dir)
+        with self._lock:
+            self.layout = new_layout
+        self.gestures.reset()
+        return new_layout
+
+    def start(self) -> None:
+        """Start the background camera capture and MediaPipe hand tracking thread."""
+        with self._lock:
+            if self._thread is not None and self._thread.is_alive():
+                return
+            self._stop_event.clear()
+            self._last_error = None
+            self._thread = threading.Thread(
+                target=self._capture_loop,
+                daemon=True,
+                name="iqralens-vision-tracker",
+            )
+            self._thread.start()
+
+    def stop(self) -> None:
+        """Stop the background capture thread and release camera resources."""
+        self._stop_event.set()
+        with self._lock:
+            thread = self._thread
+        if thread is not None and thread.is_alive():
+            thread.join(timeout=3.0)
+        with self._lock:
+            self._thread = None
+
+    def get_latest_frame_array(self) -> np.ndarray | None:
+        """Return a copy of the latest annotated BGR frame as a NumPy array."""
+        with self._lock:
+            return None if self._latest_frame is None else self._latest_frame.copy()
+
+    def get_latest_frame(self, jpeg_quality: int = 85) -> bytes | None:
+        """Return the latest annotated OpenCV frame encoded as JPEG bytes for FastAPI streaming."""
+        frame = self.get_latest_frame_array()
+        if frame is None:
+            return None
+        ok, encoded = cv2.imencode(
+            ".jpg",
+            frame,
+            [int(cv2.IMWRITE_JPEG_QUALITY), int(jpeg_quality)],
+        )
+        return encoded.tobytes() if ok else None
+
+    def get_state(self) -> dict[str, Any]:
+        """Return the latest fingertip tracking and gesture state."""
+        with self._lock:
+            return dict(self._state)
+
+    def _open_camera(self) -> cv2.VideoCapture:
+        if os.name == "nt":
+            cap = cv2.VideoCapture(self.camera_index, cv2.CAP_DSHOW)
+            if cap.isOpened():
+                return cap
+            cap.release()
+        cap = cv2.VideoCapture(self.camera_index)
+        if not cap.isOpened():
+            cap.release()
+            raise VisionTrackerError(
+                f"Could not open webcam at camera_index={self.camera_index}."
+            )
+        return cap
+
+    def _smooth_xy(self, raw_x: float, raw_y: float) -> tuple[float, float]:
+        with self._lock:
+            alpha = self.ema_alpha
+            prev = self._ema_xy
+            if prev is None:
+                smoothed = (raw_x, raw_y)
+            else:
+                smoothed = (
+                    alpha * raw_x + (1.0 - alpha) * prev[0],
+                    alpha * raw_y + (1.0 - alpha) * prev[1],
+                )
+            self._ema_xy = smoothed
+            return smoothed
+
+    def _capture_loop(self) -> None:
+        cap: cv2.VideoCapture | None = None
+        backend: _HandLandmarkBackend | None = None
+        try:
+            backend = create_hand_backend(self.model_path)
+            cap = self._open_camera()
+
+            t0 = time.monotonic()
+            last_ts_ms = -1
+
+            while not self._stop_event.is_set():
+                ok, frame = cap.read()
+                if not ok or frame is None:
+                    time.sleep(0.01)
+                    continue
+
+                now = time.monotonic()
+                ts_ms = max(last_ts_ms + 1, int((now - t0) * 1000))
+                last_ts_ms = ts_ms
+
+                annotated = self._process_frame(frame, backend, now, ts_ms)
+                with self._lock:
+                    self._latest_frame = annotated
+        except Exception as exc:
+            with self._lock:
+                self._last_error = str(exc)
+        finally:
+            if cap is not None:
+                cap.release()
+            if backend is not None:
+                backend.close()
+
+    def _process_frame(
+        self,
+        frame: np.ndarray,
+        backend: _HandLandmarkBackend,
+        now: float,
+        timestamp_ms: int,
+    ) -> np.ndarray:
+        rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        tip = backend.detect_index_tip(rgb, timestamp_ms)
+
+        cam_xy: tuple[float, float] | None = None
+        raw_y: float | None = None
+        page_xy: tuple[float, float] | None = None
+        verse_key: str | None = None
+        word_index: int | None = None
+
+        if tip is None:
+            with self._lock:
+                self._ema_xy = None
+        else:
+            cam_xy = self._smooth_xy(tip[0], tip[1])
+            raw_y = float(tip[1])
+            mapped_x, mapped_y = self.calibrator.camera_to_page(cam_xy[0], cam_xy[1])
+            with self._lock:
+                y_offset = self.y_offset
+                layout = self.layout
+            target_y = mapped_y - y_offset
+            page_xy = (mapped_x, target_y)
+            verse_key, word_index = layout.resolve(page_xy[0], page_xy[1])
+
+        if self.mapper.active or self.calibrator.calibrating:
+            gesture = GestureUpdate()
+        else:
+            gesture = self.gestures.update(now, page_xy, raw_y, verse_key, word_index)
+
+        with self._lock:
+            self._state = {
+                "hand_detected": cam_xy is not None,
+                "cam_xy": cam_xy,
+                "page_xy": page_xy,
+                "verse_key": verse_key,
+                "word_index": word_index,
+                "dwell_progress": gesture.dwell_progress,
+                "latched_verse_key": gesture.latched_verse_key,
+                "calibrated": self.calibrator.is_calibrated,
+                "calibrating": self.calibrator.calibrating,
+                "mapping": self.mapper.active,
+            }
+
+        return self._draw_feedback(
+            frame,
+            cam_xy=cam_xy,
+            page_xy=page_xy,
+            verse_key=verse_key,
+            word_index=word_index,
+            gesture=gesture,
+        )
+
+    def _draw_feedback(
+        self,
+        frame: np.ndarray,
+        cam_xy: tuple[float, float] | None,
+        page_xy: tuple[float, float] | None,
+        verse_key: str | None,
+        word_index: int | None,
+        gesture: GestureUpdate,
+    ) -> np.ndarray:
+        canvas = frame.copy()
+        h, w = canvas.shape[:2]
+
+        # 1. Calibrated Mushaf page border, calibration corners, or box-mapping overlay
+        if self.calibrator.calibrating:
+            pending = list(self.calibrator.pending_corners)
+            next_idx = len(pending)
+            prompt = (
+                f"CALIBRATING: Click {CORNER_LABELS[next_idx]} corner ({next_idx + 1}/4)"
+                if next_idx < 4
+                else "CALIBRATING..."
+            )
+            cv2.putText(
+                canvas, prompt, (16, 32), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 215, 255), 2
+            )
+            for idx, (cx, cy) in enumerate(pending):
+                px, py = int(cx * w), int(cy * h)
+                cv2.circle(canvas, (px, py), 7, (0, 215, 255), -1)
+                cv2.putText(
+                    canvas, str(idx + 1), (px + 10, py - 6),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 215, 255), 2,
+                )
+        elif self.mapper.active:
+            if self.calibrator.is_calibrated:
+                page_poly = self.calibrator.page_bbox_to_camera_poly([0.0, 0.0, 1.0, 1.0], w, h)
+                cv2.polylines(canvas, [page_poly], isClosed=True, color=(200, 180, 60), thickness=1)
+            self.mapper.draw_overlay(canvas)
+        elif self.calibrator.is_calibrated:
+            page_poly = self.calibrator.page_bbox_to_camera_poly([0.0, 0.0, 1.0, 1.0], w, h)
+            cv2.polylines(canvas, [page_poly], isClosed=True, color=(200, 180, 60), thickness=2)
+        else:
+            cv2.putText(
+                canvas,
+                "Uncalibrated - press 'c' to calibrate, 'm' to map boxes",
+                (16, 32),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.6,
+                (0, 180, 255),
+                2,
+            )
+
+        # 2. Active ayah and word bounding boxes
+        with self._lock:
+            layout = self.layout
+        if not self.mapper.active and verse_key is not None:
+            v_bbox = layout.get_verse_bbox(verse_key)
+            if v_bbox:
+                v_poly = self.calibrator.page_bbox_to_camera_poly(v_bbox, w, h)
+                cv2.polylines(canvas, [v_poly], isClosed=True, color=(255, 200, 0), thickness=2)
+
+            if word_index is not None:
+                w_bbox = layout.get_word_bbox(verse_key, word_index)
+                if w_bbox:
+                    w_poly = self.calibrator.page_bbox_to_camera_poly(w_bbox, w, h)
+                    cv2.polylines(canvas, [w_poly], isClosed=True, color=(50, 235, 100), thickness=2)
+
+        # 3. Subtle actual fingertip dot + bright selection crosshair/target ring at (mapped_x, target_y)
+        if not self.mapper.active and cam_xy is not None:
+            fx = int(cam_xy[0] * w)
+            fy = int(cam_xy[1] * h)
+            cv2.circle(canvas, (fx, fy), 4, (175, 175, 175), -1)
+            cv2.circle(canvas, (fx, fy), 5, (40, 40, 40), 1)
+
+            if page_xy is not None:
+                tx, ty = self.calibrator.page_to_camera_px(page_xy[0], page_xy[1], w, h)
+                target_color = (50, 255, 120) if gesture.dwell_triggered else (0, 235, 255)
+                cv2.drawMarker(
+                    canvas, (tx, ty), target_color, cv2.MARKER_CROSS, 14, 2
+                )
+                cv2.circle(canvas, (tx, ty), 11, target_color, 1)
+
+                if gesture.dwell_progress > 0.0:
+                    sweep = int(round(360 * gesture.dwell_progress))
+                    cv2.ellipse(
+                        canvas,
+                        (tx, ty),
+                        (20, 20),
+                        -90,
+                        0,
+                        sweep,
+                        target_color,
+                        3,
+                    )
+
+        # 4. Status footer
+        with self._lock:
+            cur_offset = self.y_offset
+        latch_tag = f" [LATCHED:{gesture.latched_verse_key}]" if gesture.latched_verse_key else ""
+        label = (
+            f"Verse: {verse_key or '-'} | Word: {word_index if word_index is not None else '-'}"
+            f"{latch_tag} | Offset: {cur_offset:.3f}"
+        )
+        if page_xy is not None:
+            label += f" | Target: ({page_xy[0]:.2f}, {page_xy[1]:.2f})"
+        cv2.putText(
+            canvas,
+            label,
+            (16, h - 18),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.58,
+            (240, 240, 240),
+            2,
+        )
+        return canvas
+
+    def _on_mouse(self, event: int, x: int, y: int, _flags: int, _param: Any) -> None:
+        frame = self.get_latest_frame_array()
+        if frame is None:
+            return
+        h, w = frame.shape[:2]
+        if w <= 0 or h <= 0:
+            return
+        cam_x, cam_y = x / float(w), y / float(h)
+
+        if self.calibrator.calibrating:
+            if event == cv2.EVENT_LBUTTONDOWN:
+                completed = self.calibrator.add_corner(cam_x, cam_y)
+                if completed:
+                    print(f"Saved 4-corner calibration to {self.calibrator.calibration_path}")
+        elif self.mapper.active:
+            finished = self.mapper.handle_mouse(event, cam_x, cam_y)
+            if finished:
+                self.gestures.reset()
+                print(f"Saved custom Mushaf layout boxes to {self.layout.layout_path}")
+
+    def trigger_current_word(self) -> bool:
+        """Manually trigger double-tap word rescue for the currently hovered word (Space key)."""
+        state = self.get_state()
+        vk = state.get("verse_key")
+        wi = state.get("word_index")
+        if vk is None or wi is None:
+            return False
+        return self.gestures.trigger_word(
+            time.monotonic(), str(vk), int(wi), state.get("page_xy")
+        )
+
+    def run_preview(self) -> None:
+        """Start background tracking and display the interactive OpenCV preview window."""
+        self.start()
+        cv2.namedWindow(self.WINDOW_NAME, cv2.WINDOW_NORMAL)
+        cv2.setMouseCallback(self.WINDOW_NAME, self._on_mouse)
+        print(
+            "Controls: 'Space' = word rescue, 'c' = calibrate 4 corners, "
+            "'m' = map boxes, '[' / ']' = tune y_offset (-/+ 0.005), 'r' = reset, 'q' = quit"
+        )
+
+        last_target: tuple[str | None, int | None] = (None, None)
+        try:
+            while True:
+                with self._lock:
+                    err = self._last_error
+                if err:
+                    raise VisionTrackerError(err)
+
+                frame = self.get_latest_frame_array()
+                if frame is not None:
+                    cv2.imshow(self.WINDOW_NAME, frame)
+
+                state = self.get_state()
+                target = (state["verse_key"], state["word_index"])
+                if not self.mapper.active and target != last_target and target != (None, None):
+                    print(f"[HOVER] (verse_key={target[0]}, word_index={target[1]})")
+                last_target = target
+
+                key = cv2.waitKey(15) & 0xFF
+                if key == ord("q"):
+                    break
+                if key == 27:
+                    if self.mapper.active:
+                        self.mapper.cancel()
+                        print("Box mapping cancelled.")
+                    else:
+                        break
+                elif key == ord("c"):
+                    self.mapper.cancel()
+                    self.calibrator.start_calibration()
+                    print("Calibration started: click Top-Left, Top-Right, Bottom-Right, Bottom-Left.")
+                elif key == ord("m"):
+                    if not self.calibrator.is_calibrated:
+                        print("Warning: page is uncalibrated. Press 'c' first for accurate page boxes.")
+                    with self._lock:
+                        layout = self.layout
+                    self.mapper.start(layout)
+                    print(
+                        "Box-mapping mode started: drag rectangle around each ayah, "
+                        "then click word centers RTL (or press 's' to split evenly)."
+                    )
+                elif key == ord("s") and self.mapper.active:
+                    if self.mapper.auto_split_current_words():
+                        self.gestures.reset()
+                        print(f"Saved custom Mushaf layout boxes to {self.layout.layout_path}")
+                elif key == ord(" ") and not self.mapper.active:
+                    self.trigger_current_word()
+                elif key == ord("["):
+                    new_off = self.adjust_y_offset(-0.005)
+                    print(f"y_offset decreased to {new_off:.3f} (saved to {self.calibrator.calibration_path})")
+                elif key == ord("]"):
+                    new_off = self.adjust_y_offset(0.005)
+                    print(f"y_offset increased to {new_off:.3f} (saved to {self.calibrator.calibration_path})")
+                elif key == ord("r"):
+                    self.calibrator.reset_calibration()
+                    print("Calibration cleared.")
+        finally:
+            self.stop()
+            cv2.destroyAllWindows()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="IqraLens live Mushaf finger tracker")
+    parser.add_argument("--camera", type=int, default=0, help="Camera index (0=built-in, 1=USB)")
+    parser.add_argument("--reciter", type=int, default=7, help="Quran Foundation chapter reciter ID")
+    parser.add_argument("--chapter", type=int, default=1, help="Chapter number (default: 1)")
+    parser.add_argument("--page", type=int, default=1, help="Mushaf page number 1..604 (default: 1)")
+    args = parser.parse_args()
+
+    from audio_player import AudioPlayer
+    from qf_client import download_chapter_audio, get_chapter_audio
+
+    print(f"Loading chapter {args.chapter} audio for reciter {args.reciter}...")
+    audio_data = get_chapter_audio(args.reciter, args.chapter)
+    mp3_path = download_chapter_audio(
+        reciter_id=args.reciter,
+        chapter_number=args.chapter,
+        audio_url=audio_data["audio_url"],
+    )
+
+    player = AudioPlayer()
+    player.load_chapter(mp3_path, audio_data["timestamps"])
+
+    def _on_ayah_trigger(verse_key: str) -> None:
+        if player.is_word_playing():
+            return
+        print(f"[AYAH FLOW] Start -> {verse_key}")
+        player.play_ayah(verse_key)
+
+    def _on_ayah_pause() -> None:
+        if player.pause_ayah():
+            print("[AYAH FLOW] Paused (left page)")
+
+    def _on_ayah_resume() -> None:
+        if player.is_word_playing():
+            return
+        if player.resume_ayah():
+            print("[AYAH FLOW] Resumed")
+
+    def _on_word_trigger(verse_key: str, word_index: int) -> None:
+        print(f"[WORD RESCUE] ({verse_key}, {word_index}) -> isolated wbw Sound")
+        player.play_word(verse_key, word_index)
+
+    tracker = VisionTracker(
+        camera_index=args.camera,
+        page_number=args.page,
+        is_audio_playing=player.is_playing,
+        is_ayah_paused=player.is_paused,
+        is_word_playing=player.is_word_playing,
+        on_ayah_trigger=_on_ayah_trigger,
+        on_ayah_pause=_on_ayah_pause,
+        on_ayah_resume=_on_ayah_resume,
+        on_word_trigger=_on_word_trigger,
+    )
+    try:
+        tracker.run_preview()
+    finally:
+        player.stop()
