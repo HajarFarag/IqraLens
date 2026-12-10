@@ -372,6 +372,24 @@ class PageCalibrator:
         self.save()
         return True
 
+    def set_corners(self, corners_norm: list[list[float]] | np.ndarray) -> None:
+        """Apply 4 normalized corners (TL, TR, BR, BL) directly and persist homography."""
+        pts = [[float(c[0]), float(c[1])] for c in corners_norm][:4]
+        if len(pts) != 4:
+            raise VisionTrackerError("Expected exactly 4 corners for homography calibration.")
+        src = np.array(pts, dtype=np.float32)
+        matrix, _ = cv2.findHomography(src, PAGE_DST_CORNERS)
+        if matrix is None:
+            raise VisionTrackerError("Failed to compute homography from detected border corners.")
+        inv = np.linalg.inv(matrix)
+        with self._lock:
+            self.src_corners_norm = pts
+            self.homography = matrix
+            self.inv_homography = inv
+            self.pending_corners = []
+            self.calibrating = False
+        self.save()
+
     def camera_to_page(self, cam_x: float, cam_y: float) -> tuple[float, float]:
         """Map normalized camera (x, y) to normalized Mushaf page (0..1, 0..1) coords."""
         with self._lock:
@@ -1048,6 +1066,58 @@ class PageBoxMapper:
             cv2.putText(canvas, msg, (16, 32), cv2.FONT_HERSHEY_SIMPLEX, 0.58, (0, 215, 255), 2)
 
 
+def _order_quad_corners(pts: np.ndarray) -> np.ndarray:
+    """Order 4 corner points as [Top-Left, Top-Right, Bottom-Right, Bottom-Left]."""
+    rect = np.zeros((4, 2), dtype=np.float32)
+    s = pts.sum(axis=1)
+    rect[0] = pts[np.argmin(s)]
+    rect[2] = pts[np.argmax(s)]
+    diff = np.diff(pts, axis=1)
+    rect[1] = pts[np.argmin(diff)]
+    rect[3] = pts[np.argmax(diff)]
+    return rect
+
+
+def detect_page_border(frame: np.ndarray) -> list[list[float]] | None:
+    """Detect the largest quadrilateral inner/outer Mushaf page border in normalized coords."""
+    if frame is None or frame.size == 0:
+        return None
+    h, w = frame.shape[:2]
+    if h <= 0 or w <= 0:
+        return None
+
+    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    blurred = cv2.GaussianBlur(gray, (5, 5), 0)
+    edges = cv2.Canny(blurred, 40, 120)
+    kernel = np.ones((3, 3), np.uint8)
+    closed = cv2.morphologyEx(edges, cv2.MORPH_CLOSE, kernel, iterations=2)
+
+    contours, _ = cv2.findContours(closed, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+    frame_area = float(w * h)
+    best_quad: np.ndarray | None = None
+    best_area = 0.0
+
+    for cnt in sorted(contours, key=cv2.contourArea, reverse=True)[:15]:
+        area = float(cv2.contourArea(cnt))
+        if area < frame_area * 0.10 or area > frame_area * 0.96:
+            continue
+        peri = cv2.arcLength(cnt, True)
+        approx = cv2.approxPolyDP(cnt, 0.02 * peri, True)
+        if len(approx) == 4 and cv2.isContourConvex(approx) and area > best_area:
+            best_area = area
+            best_quad = approx.reshape(4, 2).astype(np.float32)
+
+    if best_quad is None:
+        return None
+
+    ordered = _order_quad_corners(best_quad)
+    return [
+        [round(max(0.0, min(1.0, float(pt[0]) / float(w))), 5),
+         round(max(0.0, min(1.0, float(pt[1]) / float(h))), 5)]
+        for pt in ordered
+    ]
+
+
 class VisionTracker:
     """Captures webcam frames in a background thread and resolves Mushaf finger gestures."""
 
@@ -1067,6 +1137,8 @@ class VisionTracker:
         word_cooldown: float = 1.5,
         ema_alpha: float = 0.35,
         y_offset: float | None = None,
+        live_border_enabled: bool = False,
+        on_frame: Callable[[np.ndarray, dict[str, Any]], None] | None = None,
         is_audio_playing: Callable[[], bool] | None = None,
         is_ayah_paused: Callable[[], bool] | None = None,
         is_word_playing: Callable[[], bool] | None = None,
@@ -1108,6 +1180,10 @@ class VisionTracker:
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
         self._latest_frame: np.ndarray | None = None
+        self._latest_raw_frame: np.ndarray | None = None
+        self._detected_border_corners: list[list[float]] | None = None
+        self.live_border_enabled: bool = bool(live_border_enabled)
+        self._on_frame: Callable[[np.ndarray, dict[str, Any]], None] | None = on_frame
         self._last_error: str | None = None
         self._state: dict[str, Any] = {
             "hand_detected": False,
@@ -1120,7 +1196,10 @@ class VisionTracker:
             "ayah_just_finished": False,
             "calibrated": self.calibrator.is_calibrated,
             "calibrating": False,
+            "pending_corners": 0,
             "mapping": False,
+            "live_border_enabled": self.live_border_enabled,
+            "border_detected": False,
         }
 
     def set_dwell_seconds(self, seconds: float) -> None:
@@ -1146,6 +1225,39 @@ class VisionTracker:
         with self._lock:
             self.y_offset = updated
         return updated
+
+    def set_live_border(self, enabled: bool) -> bool:
+        """Enable or disable live inner-border detection overlay."""
+        with self._lock:
+            self.live_border_enabled = bool(enabled)
+            if not self.live_border_enabled:
+                self._detected_border_corners = None
+            self._state["live_border_enabled"] = self.live_border_enabled
+            if not self.live_border_enabled:
+                self._state["border_detected"] = False
+            return self.live_border_enabled
+
+    def set_on_frame(self, callback: Callable[[np.ndarray, dict[str, Any]], None] | None) -> None:
+        """Register or clear a callback invoked with (annotated_bgr, state_dict) per frame."""
+        with self._lock:
+            self._on_frame = callback
+
+    def capture_border(self) -> bool:
+        """Snap the auto-detected inner border into 4-corner homography calibration."""
+        with self._lock:
+            corners = self._detected_border_corners
+            raw = None if self._latest_raw_frame is None else self._latest_raw_frame.copy()
+        if corners is None and raw is not None:
+            corners = detect_page_border(raw)
+        if corners is None:
+            return False
+        self.calibrator.set_corners(corners)
+        self.gestures.reset()
+        with self._lock:
+            self._state["calibrated"] = self.calibrator.is_calibrated
+            self._state["calibrating"] = self.calibrator.calibrating
+            self._state["pending_corners"] = len(self.calibrator.pending_corners)
+        return True
 
     def adjust_y_offset(self, delta: float, persist: bool = True) -> float:
         """Increment or decrement y_offset in real time and save to calibration.json."""
@@ -1267,9 +1379,13 @@ class VisionTracker:
                 ts_ms = max(last_ts_ms + 1, int((now - t0) * 1000))
                 last_ts_ms = ts_ms
 
-                annotated = self._process_frame(frame, backend, now, ts_ms)
+                annotated = self.step_frame(frame, backend, now, ts_ms)
                 with self._lock:
                     self._latest_frame = annotated
+                    state_snapshot = dict(self._state)
+                    cb = self._on_frame
+                if cb is not None:
+                    cb(annotated, state_snapshot)
         except Exception as exc:
             with self._lock:
                 self._last_error = str(exc)
@@ -1278,6 +1394,16 @@ class VisionTracker:
                 cap.release()
             if backend is not None:
                 backend.close()
+
+    def step_frame(
+        self,
+        frame: np.ndarray,
+        backend: _HandLandmarkBackend,
+        now: float,
+        timestamp_ms: int,
+    ) -> np.ndarray:
+        """Process a single BGR camera frame and return the annotated frame."""
+        return self._process_frame(frame, backend, now, timestamp_ms)
 
     def _process_frame(
         self,
@@ -1288,6 +1414,14 @@ class VisionTracker:
     ) -> np.ndarray:
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         tip = backend.detect_index_tip(rgb, timestamp_ms)
+
+        with self._lock:
+            self._latest_raw_frame = frame
+            live_border = self.live_border_enabled
+
+        detected_corners = detect_page_border(frame) if live_border else None
+        with self._lock:
+            self._detected_border_corners = detected_corners
 
         cam_xy: tuple[float, float] | None = None
         raw_y: float | None = None
@@ -1326,7 +1460,10 @@ class VisionTracker:
                 "ayah_just_finished": gesture.ayah_just_finished,
                 "calibrated": self.calibrator.is_calibrated,
                 "calibrating": self.calibrator.calibrating,
+                "pending_corners": len(self.calibrator.pending_corners),
                 "mapping": self.mapper.active,
+                "live_border_enabled": live_border,
+                "border_detected": detected_corners is not None,
             }
 
         return self._draw_feedback(
@@ -1336,6 +1473,7 @@ class VisionTracker:
             verse_key=verse_key,
             word_index=word_index,
             gesture=gesture,
+            detected_corners=detected_corners if live_border else None,
         )
 
     def _draw_feedback(
@@ -1346,6 +1484,7 @@ class VisionTracker:
         verse_key: str | None,
         word_index: int | None,
         gesture: GestureUpdate,
+        detected_corners: list[list[float]] | None = None,
     ) -> np.ndarray:
         canvas = frame.copy()
         h, w = canvas.shape[:2]
@@ -1387,6 +1526,24 @@ class VisionTracker:
                 (0, 180, 255),
                 2,
             )
+
+        if detected_corners is not None and not self.calibrator.calibrating and not self.mapper.active:
+            border_pts = np.array(
+                [[int(c[0] * w), int(c[1] * h)] for c in detected_corners],
+                dtype=np.int32,
+            )
+            cv2.polylines(canvas, [border_pts], isClosed=True, color=(255, 80, 220), thickness=2)
+            for idx, (bx, by) in enumerate(border_pts):
+                cv2.circle(canvas, (int(bx), int(by)), 5, (255, 80, 220), -1)
+                cv2.putText(
+                    canvas,
+                    CORNER_LABELS[idx][:2],
+                    (int(bx) + 6, int(by) - 4),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.45,
+                    (255, 80, 220),
+                    1,
+                )
 
         # 2. Active ayah and word bounding boxes
         with self._lock:

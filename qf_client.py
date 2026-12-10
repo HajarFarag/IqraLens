@@ -200,6 +200,28 @@ class QuranFoundationClient:
             per_page=per_page,
         )
 
+    def get_page_verses(
+        self,
+        page_number: int,
+        translations: str | int = "20,85",
+        words: bool = True,
+        per_page: int = 50,
+    ) -> list[dict[str, Any]]:
+        """Fetch all Arabic verses (with words) and translations for a Mushaf page (1..604)."""
+        page_num = int(page_number)
+        if not (1 <= page_num <= 604):
+            raise ValueError(f"page_number must be between 1 and 604, got {page_num}.")
+        return self._get_paginated_verses(
+            f"/verses/by_page/{page_num}",
+            params={
+                "words": str(words).lower(),
+                "translations": str(translations),
+                "fields": "text_uthmani",
+                "word_fields": "line_number,text_uthmani,audio_url",
+            },
+            per_page=per_page,
+        )
+
     def generate_standard_page_layout(
         self,
         page_number: int,
@@ -369,6 +391,21 @@ def get_chapter_verses(
     """Fetch Arabic verse text and English translation for a chapter."""
     return _get_default_client().get_chapter_verses(
         chapter_number=chapter_number,
+        translations=translations,
+        words=words,
+        per_page=per_page,
+    )
+
+
+def get_page_verses(
+    page_number: int,
+    translations: str | int = "20,85",
+    words: bool = True,
+    per_page: int = 50,
+) -> list[dict[str, Any]]:
+    """Fetch Arabic verse text, words, and translations for a Mushaf page (1..604)."""
+    return _get_default_client().get_page_verses(
+        page_number=page_number,
         translations=translations,
         words=words,
         per_page=per_page,

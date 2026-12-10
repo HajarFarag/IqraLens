@@ -39,6 +39,8 @@ class AudioPlayer:
         # Active ayah playback session state
         self._session_id: int = 0
         self._active_verse_key: str | None = None
+        self._play_start_ms: float = 0.0
+        self._play_end_ms: float = 0.0
         self._deadline: float = 0.0
         self._paused: bool = False
         self._pause_started_at: float | None = None
@@ -51,6 +53,7 @@ class AudioPlayer:
         self._word_sounds: dict[tuple[str, int], pygame.mixer.Sound] = {}
         self.current_word_sound: pygame.mixer.Sound | None = None
         self.word_playing_until: float = 0.0
+        self._active_word_rescue: tuple[str, int] | None = None
         self._word_channel: pygame.mixer.Channel | None = None
         self._http = requests.Session()
 
@@ -158,6 +161,7 @@ class AudioPlayer:
             self._ensure_mixer()
             self.current_word_sound = sound
             self.word_playing_until = time.monotonic() + float(sound.get_length())
+            self._active_word_rescue = (str(verse_key), int(word_index))
             self._word_channel = sound.play()
 
     def stop(self) -> None:
@@ -194,11 +198,61 @@ class AudioPlayer:
             self._word_channel.stop()
             self._word_channel = None
         self.word_playing_until = 0.0
+        self._active_word_rescue = None
 
     def active_verse_key(self) -> str | None:
         """Return the verse_key of the active (playing or paused) ayah session, if any."""
         with self._lock:
             return None if self._done_event.is_set() else self._active_verse_key
+
+    def get_playback_state(self) -> str:
+        """Return current playback mode: 'WORD_RESCUE', 'PAUSED', 'AYAH_FLOW', or 'IDLE'."""
+        with self._lock:
+            if time.monotonic() < self.word_playing_until:
+                return "WORD_RESCUE"
+            if not self._done_event.is_set():
+                return "PAUSED" if self._paused else "AYAH_FLOW"
+            return "IDLE"
+
+    def get_playback_word(self) -> tuple[str | None, int | None]:
+        """Return (verse_key, word_index) synchronized with active recitation or word rescue."""
+        with self._lock:
+            if time.monotonic() < self.word_playing_until and self._active_word_rescue is not None:
+                return self._active_word_rescue
+            if self._done_event.is_set() or self._active_verse_key is None:
+                return None, None
+
+            verse_key = self._active_verse_key
+            now_ref = (
+                self._pause_started_at
+                if (self._paused and self._pause_started_at is not None)
+                else time.monotonic()
+            )
+            remaining_ms = max(0.0, (self._deadline - now_ref) * 1000.0)
+            total_ms = max(0.0, self._play_end_ms - self._play_start_ms)
+            current_ms = self._play_start_ms + max(0.0, total_ms - remaining_ms)
+
+            entry = self._timestamps.get(verse_key)
+            if not entry:
+                return verse_key, None
+
+            matched_word: int | None = None
+            last_started_word: int | None = None
+            for segment in entry.get("segments") or ():
+                if not isinstance(segment, (list, tuple)) or len(segment) < 3:
+                    continue
+                if segment[0] is None or segment[1] is None or segment[2] is None:
+                    continue
+                word_idx = int(segment[0])
+                seg_start = float(segment[1])
+                seg_end = float(segment[2])
+                if seg_start <= current_ms <= seg_end:
+                    matched_word = word_idx
+                    break
+                if seg_start <= current_ms:
+                    last_started_word = word_idx
+
+            return verse_key, (matched_word if matched_word is not None else last_started_word)
 
     def wait(self, timeout: float | None = None) -> bool:
         """Block until the current ayah playback session finishes or stops."""
@@ -283,6 +337,8 @@ class AudioPlayer:
     def _stop_locked(self) -> None:
         self._session_id += 1
         self._active_verse_key = None
+        self._play_start_ms = 0.0
+        self._play_end_ms = 0.0
         self._paused = False
         self._pause_started_at = None
         self._deadline = 0.0
@@ -313,6 +369,8 @@ class AudioPlayer:
         cancel_event = threading.Event()
         done_event = threading.Event()
         self._active_verse_key = verse_key
+        self._play_start_ms = float(start_ms)
+        self._play_end_ms = float(end_ms)
         self._paused = False
         self._pause_started_at = None
         self._deadline = time.monotonic() + (duration_ms / 1000.0)
