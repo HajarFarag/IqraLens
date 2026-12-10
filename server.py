@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import html
 import json
+import mimetypes
 import re
 import threading
 import time
@@ -767,6 +768,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+mimetypes.add_type("font/woff2", ".woff2")
 STATIC_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 

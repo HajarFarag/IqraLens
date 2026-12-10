@@ -879,7 +879,9 @@
     }
 
     function formatUthmaniText(text) {
-      return String(text || "").replace(/\u06ED/g, "");
+      return String(text || "")
+        .replace(/\u06ED/g, "")
+        .replace(/\u06DF/g, "\u0652");
     }
 
     async function apiPost(url, body) {
