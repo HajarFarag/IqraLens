@@ -429,6 +429,7 @@ class GestureUpdate:
     dwell_triggered: bool = False
     latched_verse_key: str | None = None
     word_triggered: tuple[str, int] | None = None
+    ayah_just_finished: bool = False
 
 
 class GestureDetector:
@@ -441,6 +442,7 @@ class GestureDetector:
         leave_pause_seconds: float = 0.4,
         word_cooldown: float = 1.5,
         tap_dip_threshold: float = 0.012,
+        rewind_dwell_seconds: float = 0.35,
         is_audio_playing: Callable[[], bool] | None = None,
         is_ayah_paused: Callable[[], bool] | None = None,
         is_word_playing: Callable[[], bool] | None = None,
@@ -455,6 +457,7 @@ class GestureDetector:
         self.leave_pause_seconds = float(leave_pause_seconds)
         self.word_cooldown = float(word_cooldown)
         self.tap_dip_threshold = float(tap_dip_threshold)
+        self.rewind_dwell_seconds = float(rewind_dwell_seconds)
         self.is_audio_playing = is_audio_playing
         self.is_ayah_paused = is_ayah_paused
         self.is_word_playing = is_word_playing
@@ -470,6 +473,10 @@ class GestureDetector:
         self._left_page_since: float | None = None
         self._paused_by_leave: bool = False
         self._paused_for_word: tuple[str, int, tuple[float, float]] | None = None
+        self._was_ayah_playing: bool = False
+        self._ayah_just_finished: bool = False
+        self._max_word_reached: int = 0
+        self._pending_rewind_start: float | None = None
 
         # Double-tap word rescue state (vertical y-dips only + 1.5s cooldown)
         self._active_word: tuple[str, int] | None = None
@@ -485,6 +492,7 @@ class GestureDetector:
         leave_pause_seconds: float | None = None,
         word_cooldown: float | None = None,
         tap_dip_threshold: float | None = None,
+        rewind_dwell_seconds: float | None = None,
     ) -> None:
         """Update gesture timer thresholds at runtime."""
         with self._lock:
@@ -498,6 +506,8 @@ class GestureDetector:
                 self.word_cooldown = max(0.0, float(word_cooldown))
             if tap_dip_threshold is not None:
                 self.tap_dip_threshold = max(0.003, float(tap_dip_threshold))
+            if rewind_dwell_seconds is not None:
+                self.rewind_dwell_seconds = max(0.05, float(rewind_dwell_seconds))
 
     def reset(self) -> None:
         """Reset all active Ayah-Flow and double-tap gesture states."""
@@ -508,9 +518,19 @@ class GestureDetector:
             self._left_page_since = None
             self._paused_by_leave = False
             self._paused_for_word = None
+            self._was_ayah_playing = False
+            self._ayah_just_finished = False
+            self._max_word_reached = 0
+            self._pending_rewind_start = None
             self._active_word = None
             self._word_tap_times.clear()
             self._y_history.clear()
+
+    @property
+    def ayah_just_finished(self) -> bool:
+        """Return True when the active ayah has finished playing naturally."""
+        with self._lock:
+            return self._ayah_just_finished
 
     def trigger_word(
         self,
@@ -571,13 +591,14 @@ class GestureDetector:
         verse_key: str | None,
         word_index: int | None,
     ) -> GestureUpdate:
-        """Advance Ayah-Flow tracking and double-tap word rescue detectors."""
+        """Advance Ayah-Flow tracking, natural-finish replay, and double-tap word rescue."""
         ayah_to_fire: tuple[str, int | None] | None = None
         pause_to_fire: bool = False
         resume_to_fire: bool = False
         word_to_fire: tuple[str, int] | None = None
         result = GestureUpdate()
 
+        audio_playing = bool(self.is_audio_playing and self.is_audio_playing())
         ayah_paused = bool(self.is_ayah_paused and self.is_ayah_paused())
         word_playing = bool(self.is_word_playing and self.is_word_playing())
         on_calibrated_page = (
@@ -587,9 +608,27 @@ class GestureDetector:
         )
 
         with self._lock:
+            if self._active_ayah is not None:
+                if audio_playing:
+                    self._was_ayah_playing = True
+                    self._ayah_just_finished = False
+                elif (
+                    self._was_ayah_playing
+                    and not ayah_paused
+                    and not word_playing
+                    and not self._paused_by_leave
+                    and self._paused_for_word is None
+                ):
+                    self._was_ayah_playing = False
+                    self._ayah_just_finished = True
+            else:
+                self._was_ayah_playing = False
+                self._ayah_just_finished = False
+
             # 1. Left calibrated page area -> pause_ayah() after > 0.4s
             if not on_calibrated_page:
                 self._pending_ayah = None
+                self._pending_rewind_start = None
                 self._active_word = None
                 self._y_history.clear()
 
@@ -601,27 +640,36 @@ class GestureDetector:
                         and (now - self._left_page_since) > self.leave_pause_seconds
                     ):
                         self._paused_by_leave = True
+                        self._was_ayah_playing = False
+                        self._ayah_just_finished = False
+                        self._max_word_reached = 0
                         pause_to_fire = True
 
                 result.latched_verse_key = self._active_ayah
                 result.dwell_triggered = (
                     self._active_ayah is not None and not self._paused_by_leave
                 )
+                result.ayah_just_finished = self._ayah_just_finished
             else:
                 self._left_page_since = None
 
                 if verse_key is None:
                     # Inside page margins/header (between ayahs): keep active_ayah latched
                     self._pending_ayah = None
+                    self._pending_rewind_start = None
                     self._active_word = None
                     self._y_history.clear()
                     result.latched_verse_key = self._active_ayah
                     result.dwell_triggered = (
                         self._active_ayah is not None and not self._paused_by_leave
                     )
+                    result.ayah_just_finished = self._ayah_just_finished
                 elif verse_key == self._active_ayah and not self._paused_by_leave:
-                    # Gliding across words inside the active ayah: never restarts recitation
+                    # Gliding across words inside the active ayah: never restarts unless rewound
                     self._pending_ayah = None
+                    if word_index is not None:
+                        self._max_word_reached = max(self._max_word_reached, int(word_index))
+
                     if not word_playing and self._paused_for_word is not None:
                         w_vk, w_idx, w_xy = self._paused_for_word
                         slid_away = (
@@ -633,12 +681,47 @@ class GestureDetector:
                             if ayah_paused:
                                 resume_to_fire = True
 
-                    result.dwell_progress = 1.0
-                    result.dwell_triggered = True
+                    in_rewind_zone = (
+                        self._ayah_just_finished
+                        and not audio_playing
+                        and not ayah_paused
+                        and not word_playing
+                        and self._paused_for_word is None
+                        and word_index is not None
+                        and self._max_word_reached >= 3
+                        and (
+                            int(word_index) == 1
+                            or (self._max_word_reached >= 4 and int(word_index) <= 2)
+                        )
+                    )
+                    if in_rewind_zone:
+                        if self._pending_rewind_start is None:
+                            self._pending_rewind_start = now
+                        rewind_elapsed = max(0.0, now - self._pending_rewind_start)
+                        rewind_progress = (
+                            min(1.0, rewind_elapsed / self.rewind_dwell_seconds)
+                            if self.rewind_dwell_seconds > 0
+                            else 1.0
+                        )
+                        if rewind_progress >= 1.0:
+                            self._pending_rewind_start = None
+                            self._ayah_just_finished = False
+                            self._was_ayah_playing = False
+                            self._max_word_reached = int(word_index)
+                            ayah_to_fire = (verse_key, 1)
+                        result.dwell_progress = rewind_progress
+                        result.dwell_triggered = ayah_to_fire is not None
+                    else:
+                        self._pending_rewind_start = None
+                        result.dwell_progress = 1.0
+                        result.dwell_triggered = True
+
                     result.latched_verse_key = self._active_ayah
+                    result.ayah_just_finished = self._ayah_just_finished
                 else:
                     # Entered a new verse_key or returned after lifting off the page:
                     # block and reset dwell while word plays
+                    self._pending_rewind_start = None
                     if word_playing:
                         self._pending_ayah = None
                         self._pending_ayah_start = now
@@ -659,11 +742,17 @@ class GestureDetector:
                             self._pending_ayah = None
                             self._paused_by_leave = False
                             self._paused_for_word = None
+                            self._was_ayah_playing = False
+                            self._ayah_just_finished = False
+                            self._max_word_reached = (
+                                int(word_index) if word_index is not None else 0
+                            )
                             ayah_to_fire = (verse_key, word_index)
 
                     result.dwell_progress = progress
                     result.dwell_triggered = ayah_to_fire is not None
                     result.latched_verse_key = self._active_ayah
+                    result.ayah_just_finished = self._ayah_just_finished
 
                 # 2. Double-tap word rescue ONLY (two downward y dips > 0.012 within 0.55s)
                 current_word = (verse_key, word_index) if (verse_key and word_index is not None) else None
@@ -682,6 +771,7 @@ class GestureDetector:
                             if word_to_fire is not None:
                                 self._pending_ayah = None
                                 self._pending_ayah_start = now
+                                self._pending_rewind_start = None
                                 ayah_to_fire = None
                                 resume_to_fire = False
                                 if page_xy is not None:
@@ -1027,6 +1117,7 @@ class VisionTracker:
             "word_index": None,
             "dwell_progress": 0.0,
             "latched_verse_key": None,
+            "ayah_just_finished": False,
             "calibrated": self.calibrator.is_calibrated,
             "calibrating": False,
             "mapping": False,
@@ -1232,6 +1323,7 @@ class VisionTracker:
                 "word_index": word_index,
                 "dwell_progress": gesture.dwell_progress,
                 "latched_verse_key": gesture.latched_verse_key,
+                "ayah_just_finished": gesture.ayah_just_finished,
                 "calibrated": self.calibrator.is_calibrated,
                 "calibrating": self.calibrator.calibrating,
                 "mapping": self.mapper.active,
@@ -1342,7 +1434,11 @@ class VisionTracker:
         # 4. Status footer
         with self._lock:
             cur_offset = self.y_offset
-        latch_tag = f" [LATCHED:{gesture.latched_verse_key}]" if gesture.latched_verse_key else ""
+        if gesture.latched_verse_key:
+            latch_state = "FINISHED" if gesture.ayah_just_finished else "LATCHED"
+            latch_tag = f" [{latch_state}:{gesture.latched_verse_key}]"
+        else:
+            latch_tag = ""
         label = (
             f"Verse: {verse_key or '-'} | Word: {word_index if word_index is not None else '-'}"
             f"{latch_tag} | Offset: {cur_offset:.3f}"
