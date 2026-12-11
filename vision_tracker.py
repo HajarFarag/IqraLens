@@ -25,6 +25,14 @@ HAND_LANDMARKER_URL = (
     "hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"
 )
 CORNER_LABELS = ["Top-Left", "Top-Right", "Bottom-Right", "Bottom-Left"]
+SPREAD_CORNER_PROMPTS = [
+    "Click Open Book Top-Left",
+    "Click Open Book Top-Right",
+    "Click Open Book Bottom-Right",
+    "Click Open Book Bottom-Left",
+]
+SPINE_MIN_X = 0.485
+SPINE_MAX_X = 0.515
 PAGE_DST_CORNERS = np.array(
     [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]],
     dtype=np.float32,
@@ -170,15 +178,93 @@ class PageLayout:
         if layout_file.is_file():
             return cls(layout_file)
 
-        if page_num <= 2:
+        if page_num == 1:
             raise FileNotFoundError(
                 f"Custom layout not found for Page {page_num}: {layout_file}"
             )
 
-        from qf_client import generate_standard_page_layout
+        try:
+            from qf_client import generate_standard_page_layout
 
-        generate_standard_page_layout(page_num, output_dir=target_dir)
-        return cls(layout_file)
+            generate_standard_page_layout(page_num, output_dir=target_dir)
+            return cls(layout_file)
+        except Exception:
+            cached_page_file = target_dir.parent / "cache" / "pages" / f"page_{page_num}.json"
+            if cached_page_file.is_file():
+                cls._build_layout_from_cached_page(page_num, cached_page_file, layout_file)
+                return cls(layout_file)
+            raise
+
+    @staticmethod
+    def _build_layout_from_cached_page(
+        page_num: int,
+        cached_page_file: Path,
+        out_path: Path,
+    ) -> None:
+        """Build a standard 15-line RTL PageLayout JSON from cached page verse data."""
+        verses_data = json.loads(cached_page_file.read_text(encoding="utf-8"))
+        lines: dict[int, list[tuple[str, dict[str, Any]]]] = {ln: [] for ln in range(1, 16)}
+        verse_order: list[str] = []
+        verse_words_out: dict[str, list[dict[str, Any]]] = {}
+
+        for verse in verses_data:
+            vk = str(verse["verse_key"])
+            verse_order.append(vk)
+            verse_words_out[vk] = []
+            for word in verse.get("words", []):
+                line_num = max(1, min(15, int(word.get("line_number") or 1)))
+                lines[line_num].append((vk, word))
+
+        row_height = 1.0 / 15.0
+        for line_num in range(1, 16):
+            line_items = lines[line_num]
+            if not line_items:
+                continue
+            y_min = (line_num - 1) * row_height
+            y_max = line_num * row_height
+            weights = [
+                max(1, len(str(w.get("text_uthmani") or w.get("text") or "").strip()))
+                for _, w in line_items
+            ]
+            total_weight = sum(weights)
+            x_cursor = 1.0
+            for idx, ((vk, word), weight) in enumerate(zip(line_items, weights)):
+                x_max = x_cursor
+                x_min = 0.0 if idx == len(line_items) - 1 else max(0.0, x_cursor - (weight / total_weight))
+                x_cursor = x_min
+                verse_words_out[vk].append(
+                    {
+                        "word_index": int(word["word_index"]),
+                        "text": str(word.get("text_uthmani") or word.get("text") or ""),
+                        "line_number": line_num,
+                        "bbox": [round(x_min, 4), round(y_min, 4), round(x_max, 4), round(y_max, 4)],
+                    }
+                )
+
+        verses_payload: list[dict[str, Any]] = []
+        for vk in verse_order:
+            words_list = sorted(verse_words_out[vk], key=lambda item: item["word_index"])
+            if not words_list:
+                continue
+            v_bbox = [
+                round(min(w["bbox"][0] for w in words_list), 4),
+                round(min(w["bbox"][1] for w in words_list), 4),
+                round(max(w["bbox"][2] for w in words_list), 4),
+                round(max(w["bbox"][3] for w in words_list), 4),
+            ]
+            verses_payload.append({"verse_key": vk, "bbox": v_bbox, "words": words_list})
+
+        first_surah = int(verse_order[0].split(":")[0]) if verse_order else 1
+        payload = {
+            "page": page_num,
+            "surah": first_surah,
+            "name": f"Page {page_num}",
+            "reading_direction": "rtl",
+            "generated": True,
+            "verses": verses_payload,
+        }
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     @staticmethod
     def _contains(bbox: list[float] | tuple[float, ...], x: float, y: float) -> bool:
@@ -260,6 +346,7 @@ class PageCalibrator:
         self,
         calibration_path: str | Path = "./calibration.json",
         default_y_offset: float = DEFAULT_Y_OFFSET,
+        default_spread_mode: bool = True,
     ) -> None:
         self.calibration_path = Path(calibration_path)
         self._lock = threading.RLock()
@@ -267,6 +354,7 @@ class PageCalibrator:
         self.homography: np.ndarray | None = None
         self.inv_homography: np.ndarray | None = None
         self.y_offset: float = float(default_y_offset)
+        self.spread_mode: bool = bool(default_spread_mode)
         self.calibrating: bool = False
         self.pending_corners: list[list[float]] = []
         self.load()
@@ -277,7 +365,7 @@ class PageCalibrator:
             return self.homography is not None
 
     def load(self) -> bool:
-        """Load homography matrix and y_offset from calibration.json if present."""
+        """Load homography matrix, y_offset, and spread_mode from calibration.json if present."""
         if not self.calibration_path.is_file():
             return False
         try:
@@ -286,6 +374,7 @@ class PageCalibrator:
             return False
 
         loaded_offset = payload.get("y_offset")
+        loaded_spread = payload.get("spread_mode")
         matrix: np.ndarray | None = None
         inv: np.ndarray | None = None
         corners: list[list[float]] = []
@@ -304,17 +393,22 @@ class PageCalibrator:
         with self._lock:
             if loaded_offset is not None:
                 self.y_offset = float(loaded_offset)
+            if loaded_spread is not None:
+                self.spread_mode = bool(loaded_spread)
             if matrix is not None and inv is not None:
                 self.homography = matrix
                 self.inv_homography = inv
                 self.src_corners_norm = corners
                 return True
-        return loaded_offset is not None
+        return loaded_offset is not None or loaded_spread is not None
 
     def save(self) -> None:
-        """Persist homography matrix (if calibrated) and y_offset to calibration.json."""
+        """Persist homography matrix (if calibrated), y_offset, and spread_mode to calibration.json."""
         with self._lock:
-            payload: dict[str, Any] = {"y_offset": round(float(self.y_offset), 4)}
+            payload: dict[str, Any] = {
+                "y_offset": round(float(self.y_offset), 4),
+                "spread_mode": bool(self.spread_mode),
+            }
             if self.homography is not None:
                 payload["src_corners_norm"] = self.src_corners_norm
                 payload["dst_corners_norm"] = PAGE_DST_CORNERS.tolist()
@@ -330,6 +424,15 @@ class PageCalibrator:
         if persist:
             self.save()
         return clamped
+
+    def set_spread_mode(self, enabled: bool, persist: bool = True) -> bool:
+        """Enable or disable two-page spread mode and optionally persist to calibration.json."""
+        flag = bool(enabled)
+        with self._lock:
+            self.spread_mode = flag
+        if persist:
+            self.save()
+        return flag
 
     def start_calibration(self) -> None:
         """Enter 4-corner click calibration mode."""
@@ -401,14 +504,63 @@ class PageCalibrator:
         mapped = cv2.perspectiveTransform(pts, matrix)[0][0]
         return float(mapped[0]), float(mapped[1])
 
+    @staticmethod
+    def resolve_spread_point(
+        mapped_x: float,
+        mapped_y: float,
+    ) -> tuple[str | None, float | None, float]:
+        """Split normalized spread coords into ('right'|'left'|'spine'|None, local_x, local_y)."""
+        mx = float(mapped_x)
+        my = float(mapped_y)
+        if mx < 0.0 or mx > 1.0:
+            return None, None, my
+        if SPINE_MIN_X <= mx <= SPINE_MAX_X:
+            return "spine", None, my
+        if mx > SPINE_MAX_X:
+            local_x = min(1.0, max(0.0, (mx - 0.50) * 2.0))
+            return "right", local_x, my
+        local_x = min(1.0, max(0.0, mx * 2.0))
+        return "left", local_x, my
+
+    def map_point(
+        self,
+        cam_x: float,
+        cam_y: float,
+        apply_y_offset: bool = True,
+    ) -> tuple[str | None, float | None, float]:
+        """Map normalized camera (x, y) to (side, local_x, target_y) respecting spread_mode."""
+        mapped_x, mapped_y = self.camera_to_page(cam_x, cam_y)
+        with self._lock:
+            spread = self.spread_mode
+            offset = self.y_offset if apply_y_offset else 0.0
+
+        if not spread:
+            local_x = float(mapped_x) if (0.0 <= mapped_x <= 1.0) else None
+            return None, local_x, float(mapped_y) - offset
+
+        side, local_x, local_y = self.resolve_spread_point(mapped_x, mapped_y)
+        return side, local_x, local_y - offset
+
+    @staticmethod
+    def to_spread_bbox(bbox: list[float], side: str | None) -> list[float]:
+        """Project a single-page bbox [x1, y1, x2, y2] into open-book spread coords."""
+        x1, y1, x2, y2 = bbox
+        if side == "right":
+            return [x1 * 0.5 + 0.5, y1, x2 * 0.5 + 0.5, y2]
+        if side == "left":
+            return [x1 * 0.5, y1, x2 * 0.5, y2]
+        return [x1, y1, x2, y2]
+
     def page_bbox_to_camera_poly(
         self,
         bbox: list[float],
         frame_width: int,
         frame_height: int,
+        side: str | None = None,
     ) -> np.ndarray:
         """Project a normalized page bbox [x_min, y_min, x_max, y_max] onto camera pixels."""
-        x1, y1, x2, y2 = bbox
+        spread_bbox = self.to_spread_bbox(bbox, side) if self.spread_mode else bbox
+        x1, y1, x2, y2 = spread_bbox
         corners = np.array(
             [[[x1, y1], [x2, y1], [x2, y2], [x1, y2]]],
             dtype=np.float32,
@@ -1128,6 +1280,7 @@ class VisionTracker:
         camera_index: int = 0,
         layout_path: str | Path | None = None,
         page_number: int = 1,
+        left_page_number: int | None = None,
         layouts_dir: str | Path = "./page_layouts",
         calibration_path: str | Path = "./calibration.json",
         model_path: str | Path = "./cache/hand_landmarker.task",
@@ -1150,13 +1303,19 @@ class VisionTracker:
     ) -> None:
         self.camera_index = int(camera_index)
         self.layouts_dir = Path(layouts_dir)
-        self.layout = (
+        self.calibrator = PageCalibrator(calibration_path)
+        self.right_layout: PageLayout = (
             PageLayout(layout_path)
             if layout_path is not None
             else PageLayout.for_page(page_number, layouts_dir=self.layouts_dir)
         )
-        self.calibrator = PageCalibrator(calibration_path)
-        self.mapper = PageBoxMapper(self.layout, self.calibrator)
+        self.left_layout: PageLayout | None = (
+            PageLayout.for_page(left_page_number, layouts_dir=self.layouts_dir)
+            if left_page_number is not None
+            else None
+        )
+        self.layout = self.right_layout
+        self.mapper = PageBoxMapper(self.right_layout, self.calibrator)
         self.model_path = Path(model_path)
         self.ema_alpha = float(ema_alpha)
         self.auto_white_balance = bool(auto_white_balance)
@@ -1193,6 +1352,11 @@ class VisionTracker:
             "hand_detected": False,
             "cam_xy": None,
             "page_xy": None,
+            "active_side": None,
+            "active_page_num": None,
+            "right_page": self.right_layout.page,
+            "left_page": self.left_layout.page if self.left_layout is not None else None,
+            "spread_mode": self.calibrator.spread_mode,
             "verse_key": None,
             "word_index": None,
             "dwell_progress": 0.0,
@@ -1228,6 +1392,14 @@ class VisionTracker:
         updated = self.calibrator.set_y_offset(offset, persist=persist)
         with self._lock:
             self.y_offset = updated
+        return updated
+
+    def set_spread_mode(self, enabled: bool, persist: bool = True) -> bool:
+        """Enable or disable two-page spread routing at runtime."""
+        updated = self.calibrator.set_spread_mode(enabled, persist=persist)
+        with self._lock:
+            self._state["spread_mode"] = updated
+        self.gestures.reset()
         return updated
 
     def set_live_border(self, enabled: bool) -> bool:
@@ -1269,25 +1441,84 @@ class VisionTracker:
             current = self.y_offset
         return self.set_y_offset(current + delta, persist=persist)
 
-    def load_page_layout(self, layout_path: str | Path) -> None:
-        """Switch the active Mushaf page layout at runtime from a JSON file path."""
-        new_layout = PageLayout(layout_path)
+    def load_page_layout(
+        self,
+        layout_path: str | Path,
+        left_layout_path: str | Path | None = None,
+    ) -> None:
+        """Switch the active Mushaf page layout(s) at runtime from JSON file path(s)."""
+        new_right = PageLayout(layout_path)
+        new_left = PageLayout(left_layout_path) if left_layout_path is not None else None
         with self._lock:
-            self.layout = new_layout
+            self.right_layout = new_right
+            self.left_layout = new_left
+            self.layout = new_right
+            self._state["right_page"] = new_right.page
+            self._state["left_page"] = new_left.page if new_left is not None else None
         self.gestures.reset()
 
     def load_page(
         self,
         page_number: int,
         layouts_dir: str | Path | None = None,
+        left_page_number: int | None = None,
     ) -> PageLayout:
-        """Load page_layouts/page_{page_number}.json, auto-generating for Pages 3–604."""
+        """Load page_layouts/page_{page_number}.json (and optional left_page_number)."""
+        right_layout, _ = self.load_spread(
+            right_page=page_number,
+            left_page=left_page_number,
+            layouts_dir=layouts_dir,
+        )
+        return right_layout
+
+    def load_spread(
+        self,
+        right_page: int,
+        left_page: int | None = None,
+        layouts_dir: str | Path | None = None,
+    ) -> tuple[PageLayout, PageLayout | None]:
+        """Load right_layout (page P) and optional left_layout (page P+1) into VisionTracker."""
         target_dir = self.layouts_dir if layouts_dir is None else Path(layouts_dir)
-        new_layout = PageLayout.for_page(page_number, layouts_dir=target_dir)
+        new_right = PageLayout.for_page(right_page, layouts_dir=target_dir)
+        new_left = (
+            PageLayout.for_page(left_page, layouts_dir=target_dir)
+            if left_page is not None
+            else None
+        )
         with self._lock:
-            self.layout = new_layout
+            self.right_layout = new_right
+            self.left_layout = new_left
+            self.layout = new_right
+            self._state["right_page"] = new_right.page
+            self._state["left_page"] = new_left.page if new_left is not None else None
         self.gestures.reset()
-        return new_layout
+        return new_right, new_left
+
+    def resolve_point(
+        self,
+        side: str | None,
+        local_x: float | None,
+        target_y: float,
+    ) -> tuple[int | None, str | None, int | None]:
+        """Route local_x, target_y to right_layout or left_layout; return (page_num, verse_key, word_index)."""
+        with self._lock:
+            spread_mode = self.calibrator.spread_mode
+            right_layout = self.right_layout
+            left_layout = self.left_layout
+
+        if not spread_mode:
+            if local_x is None:
+                return None, None, None
+            vk, wi = right_layout.resolve(local_x, target_y)
+            return right_layout.page, vk, wi
+
+        if side == "right" and local_x is not None:
+            vk, wi = right_layout.resolve(local_x, target_y)
+            return right_layout.page, vk, wi
+        if side == "left" and local_x is not None and left_layout is not None:
+            vk, wi = left_layout.resolve(local_x, target_y)
+            return left_layout.page, vk, wi
+        return None, None, None
 
     def start(self) -> None:
         """Start the background camera capture and MediaPipe hand tracking thread."""
@@ -1457,8 +1688,12 @@ class VisionTracker:
         cam_xy: tuple[float, float] | None = None
         raw_y: float | None = None
         page_xy: tuple[float, float] | None = None
+        spread_xy: tuple[float, float] | None = None
+        active_side: str | None = None
+        active_page_num: int | None = None
         verse_key: str | None = None
         word_index: int | None = None
+        spread_mode = self.calibrator.spread_mode
 
         if tip is None:
             with self._lock:
@@ -1469,10 +1704,24 @@ class VisionTracker:
             mapped_x, mapped_y = self.calibrator.camera_to_page(cam_xy[0], cam_xy[1])
             with self._lock:
                 y_offset = self.y_offset
-                layout = self.layout
-            target_y = mapped_y - y_offset
-            page_xy = (mapped_x, target_y)
-            verse_key, word_index = layout.resolve(page_xy[0], page_xy[1])
+            if spread_mode:
+                active_side, local_x, local_y = self.calibrator.resolve_spread_point(mapped_x, mapped_y)
+                target_y = local_y - y_offset
+                spread_xy = (mapped_x, target_y)
+                if local_x is not None:
+                    active_page_num, verse_key, word_index = self.resolve_point(
+                        active_side, local_x, target_y
+                    )
+                    page_xy = (local_x, target_y) if active_page_num is not None else None
+                else:
+                    page_xy = None
+            else:
+                target_y = mapped_y - y_offset
+                spread_xy = (mapped_x, target_y)
+                page_xy = (mapped_x, target_y)
+                active_page_num, verse_key, word_index = self.resolve_point(
+                    None, mapped_x, target_y
+                )
 
         if self.mapper.active or self.calibrator.calibrating:
             gesture = GestureUpdate()
@@ -1480,10 +1729,17 @@ class VisionTracker:
             gesture = self.gestures.update(now, page_xy, raw_y, verse_key, word_index)
 
         with self._lock:
+            right_page = self.right_layout.page
+            left_page = self.left_layout.page if self.left_layout is not None else None
             self._state = {
                 "hand_detected": cam_xy is not None,
                 "cam_xy": cam_xy,
                 "page_xy": page_xy,
+                "active_side": active_side,
+                "active_page_num": active_page_num,
+                "right_page": right_page,
+                "left_page": left_page,
+                "spread_mode": spread_mode,
                 "verse_key": verse_key,
                 "word_index": word_index,
                 "dwell_progress": gesture.dwell_progress,
@@ -1500,12 +1756,37 @@ class VisionTracker:
         return self._draw_feedback(
             frame,
             cam_xy=cam_xy,
-            page_xy=page_xy,
+            page_xy=spread_xy,
             verse_key=verse_key,
             word_index=word_index,
             gesture=gesture,
+            active_side=active_side,
+            active_page_num=active_page_num,
             detected_corners=detected_corners if live_border else None,
         )
+
+    def _draw_dashed_line(
+        self,
+        canvas: np.ndarray,
+        p1: tuple[int, int],
+        p2: tuple[int, int],
+        color: tuple[int, int, int],
+        thickness: int = 1,
+        segments: int = 24,
+    ) -> None:
+        """Draw a subtle dashed line between two pixel endpoints."""
+        for i in range(0, segments, 2):
+            t1 = i / segments
+            t2 = min(1.0, (i + 1) / segments)
+            a = (
+                int(round(p1[0] + (p2[0] - p1[0]) * t1)),
+                int(round(p1[1] + (p2[1] - p1[1]) * t1)),
+            )
+            b = (
+                int(round(p1[0] + (p2[0] - p1[0]) * t2)),
+                int(round(p1[1] + (p2[1] - p1[1]) * t2)),
+            )
+            cv2.line(canvas, a, b, color, thickness, cv2.LINE_AA)
 
     def _draw_feedback(
         self,
@@ -1515,20 +1796,25 @@ class VisionTracker:
         verse_key: str | None,
         word_index: int | None,
         gesture: GestureUpdate,
+        active_side: str | None = None,
+        active_page_num: int | None = None,
         detected_corners: list[list[float]] | None = None,
     ) -> np.ndarray:
         canvas = frame.copy()
         h, w = canvas.shape[:2]
+        spread_mode = self.calibrator.spread_mode
 
         # 1. Calibrated Mushaf page border, calibration corners, or box-mapping overlay
         if self.calibrator.calibrating:
             pending = list(self.calibrator.pending_corners)
             next_idx = len(pending)
-            prompt = (
-                f"CALIBRATING: Click {CORNER_LABELS[next_idx]} corner ({next_idx + 1}/4)"
-                if next_idx < 4
-                else "CALIBRATING..."
-            )
+            if next_idx < 4:
+                if spread_mode:
+                    prompt = f"CALIBRATING: {SPREAD_CORNER_PROMPTS[next_idx]} ({next_idx + 1}/4)"
+                else:
+                    prompt = f"CALIBRATING: Click {CORNER_LABELS[next_idx]} corner ({next_idx + 1}/4)"
+            else:
+                prompt = "CALIBRATING..."
             cv2.putText(
                 canvas, prompt, (16, 32), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 215, 255), 2
             )
@@ -1547,6 +1833,19 @@ class VisionTracker:
         elif self.calibrator.is_calibrated:
             page_poly = self.calibrator.page_bbox_to_camera_poly([0.0, 0.0, 1.0, 1.0], w, h)
             cv2.polylines(canvas, [page_poly], isClosed=True, color=(200, 180, 60), thickness=2)
+            if spread_mode:
+                spine_poly = self.calibrator.page_bbox_to_camera_poly(
+                    [SPINE_MIN_X, 0.0, SPINE_MAX_X, 1.0], w, h
+                )
+                overlay = canvas.copy()
+                cv2.fillPoly(overlay, [spine_poly], (100, 175, 255))
+                cv2.addWeighted(overlay, 0.14, canvas, 0.86, 0.0, canvas)
+                top_l = self.calibrator.page_to_camera_px(SPINE_MIN_X, 0.0, w, h)
+                bot_l = self.calibrator.page_to_camera_px(SPINE_MIN_X, 1.0, w, h)
+                top_r = self.calibrator.page_to_camera_px(SPINE_MAX_X, 0.0, w, h)
+                bot_r = self.calibrator.page_to_camera_px(SPINE_MAX_X, 1.0, w, h)
+                self._draw_dashed_line(canvas, top_l, bot_l, (130, 200, 255), thickness=1)
+                self._draw_dashed_line(canvas, top_r, bot_r, (130, 200, 255), thickness=1)
         else:
             cv2.putText(
                 canvas,
@@ -1576,19 +1875,32 @@ class VisionTracker:
                     1,
                 )
 
-        # 2. Active ayah and word bounding boxes
+        # 2. Active ayah and word bounding boxes (projected into right or left half in spread mode)
         with self._lock:
-            layout = self.layout
-        if not self.mapper.active and verse_key is not None:
-            v_bbox = layout.get_verse_bbox(verse_key)
+            right_layout = self.right_layout
+            left_layout = self.left_layout
+        box_side: str | None = None
+        active_layout: PageLayout | None = right_layout
+        if spread_mode:
+            if active_side == "left" and left_layout is not None:
+                box_side = "left"
+                active_layout = left_layout
+            elif active_side == "right":
+                box_side = "right"
+                active_layout = right_layout
+            else:
+                active_layout = None
+
+        if not self.mapper.active and verse_key is not None and active_layout is not None:
+            v_bbox = active_layout.get_verse_bbox(verse_key)
             if v_bbox:
-                v_poly = self.calibrator.page_bbox_to_camera_poly(v_bbox, w, h)
+                v_poly = self.calibrator.page_bbox_to_camera_poly(v_bbox, w, h, side=box_side)
                 cv2.polylines(canvas, [v_poly], isClosed=True, color=(255, 200, 0), thickness=2)
 
             if word_index is not None:
-                w_bbox = layout.get_word_bbox(verse_key, word_index)
+                w_bbox = active_layout.get_word_bbox(verse_key, word_index)
                 if w_bbox:
-                    w_poly = self.calibrator.page_bbox_to_camera_poly(w_bbox, w, h)
+                    w_poly = self.calibrator.page_bbox_to_camera_poly(w_bbox, w, h, side=box_side)
                     cv2.polylines(canvas, [w_poly], isClosed=True, color=(50, 235, 100), thickness=2)
 
         # 3. Subtle actual fingertip dot + bright selection crosshair/target ring at (mapped_x, target_y)
@@ -1600,13 +1912,16 @@ class VisionTracker:
 
             if page_xy is not None:
                 tx, ty = self.calibrator.page_to_camera_px(page_xy[0], page_xy[1], w, h)
-                target_color = (50, 255, 120) if gesture.dwell_triggered else (0, 235, 255)
+                if spread_mode and active_side == "spine":
+                    target_color = (140, 180, 220)
+                else:
+                    target_color = (50, 255, 120) if gesture.dwell_triggered else (0, 235, 255)
                 cv2.drawMarker(
                     canvas, (tx, ty), target_color, cv2.MARKER_CROSS, 14, 2
                 )
                 cv2.circle(canvas, (tx, ty), 11, target_color, 1)
 
-                if gesture.dwell_progress > 0.0:
+                if gesture.dwell_progress > 0.0 and active_side != "spine":
                     sweep = int(round(360 * gesture.dwell_progress))
                     cv2.ellipse(
                         canvas,
@@ -1627,8 +1942,14 @@ class VisionTracker:
             latch_tag = f" [{latch_state}:{gesture.latched_verse_key}]"
         else:
             latch_tag = ""
+        side_tag = ""
+        if spread_mode:
+            if active_side == "spine":
+                side_tag = "SPINE | "
+            elif active_side in ("right", "left") and active_page_num is not None:
+                side_tag = f"P{active_page_num} ({active_side[0].upper()}) | "
         label = (
-            f"Verse: {verse_key or '-'} | Word: {word_index if word_index is not None else '-'}"
+            f"{side_tag}Verse: {verse_key or '-'} | Word: {word_index if word_index is not None else '-'}"
             f"{latch_tag} | Offset: {cur_offset:.3f}"
         )
         if page_xy is not None:

@@ -87,6 +87,20 @@ def _make_placeholder_jpeg(message: str = "Initializing camera stream...") -> by
     return encoded.tobytes() if ok else b""
 
 
+def normalize_spread_pages(page_number: int, spread_mode: bool) -> tuple[int, int | None]:
+    """Normalize a requested page (1..604) to (right_page, left_page) for spread mode."""
+    page_num = int(page_number)
+    if not (1 <= page_num <= 604):
+        raise ValueError(f"page_number must be between 1 and 604, got {page_num}.")
+    if not spread_mode:
+        return page_num, None
+    if page_num == 1:
+        return 1, 2
+    right_page = page_num if page_num % 2 == 1 else page_num - 1
+    left_page = min(604, right_page + 1)
+    return right_page, left_page
+
+
 class SharedDashboardState:
     """Thread-safe shared state protected by threading.Lock for video, vision, and audio."""
 
@@ -96,15 +110,21 @@ class SharedDashboardState:
         self.frame_seq: int = 0
 
         self.page_number: int = DEFAULT_PAGE_NUMBER
+        self.right_page: int = DEFAULT_PAGE_NUMBER
+        self.left_page: int | None = 2
+        self.spread_mode: bool = True
         self.page_version: int = 1
         self.page_name: str = "Al-Fatihah"
         self.page_verses: list[dict[str, Any]] = []
+        self.right_verses: list[dict[str, Any]] = []
+        self.left_verses: list[dict[str, Any]] = []
 
         self.reciter_id: int = DEFAULT_RECITER_ID
         self.translation_id: int = DEFAULT_TRANSLATION_ID
         self.loaded_chapter: int | None = None
 
         self.playback_state: str = "IDLE"
+        self.active_side: str | None = None
         self.verse_key: str | None = None
         self.word_index: int | None = None
         self.hover_verse_key: str | None = None
@@ -167,7 +187,13 @@ class IqraLensEngine:
             on_word_trigger=self._on_word_trigger,
         )
 
+        spread_enabled = bool(self.tracker.calibrator.spread_mode)
+        right_page, left_page = normalize_spread_pages(page_number, spread_enabled)
         with self.state.lock:
+            self.state.spread_mode = spread_enabled
+            self.state.page_number = right_page
+            self.state.right_page = right_page
+            self.state.left_page = left_page
             self.state.y_offset = float(self.tracker.y_offset)
             self.state.dwell_threshold = float(self.tracker.gestures.dwell_seconds)
             self.state.live_border_enabled = bool(self.tracker.live_border_enabled)
@@ -210,14 +236,35 @@ class IqraLensEngine:
         self.player.stop()
 
     def _safe_preload_page_audio(self, page_number: int, reciter_id: int) -> None:
+        del page_number
         with self.state.lock:
             verses = list(self.state.page_verses)
-        chapter = self._primary_chapter_for_verses(verses, fallback=1)
         try:
-            self.ensure_chapter_loaded(reciter_id, chapter)
+            self._preload_spread_chapters(reciter_id, verses, fallback_chapter=1)
         except Exception as exc:
             with self.state.lock:
                 self.state.status_message = f"Audio offline or unavailable: {exc}"
+
+    @staticmethod
+    def _chapters_for_verses(
+        verses: list[dict[str, Any]],
+        fallback: int = 1,
+    ) -> list[int]:
+        chapters: list[int] = []
+        seen: set[int] = set()
+        for verse in verses:
+            vk = str(verse.get("verse_key", ""))
+            if ":" in vk:
+                try:
+                    ch = int(vk.split(":", 1)[0])
+                    if ch not in seen:
+                        seen.add(ch)
+                        chapters.append(ch)
+                except ValueError:
+                    pass
+        if not chapters:
+            chapters.append(fallback)
+        return chapters
 
     @staticmethod
     def _primary_chapter_for_verses(
@@ -263,6 +310,8 @@ class IqraLensEngine:
                 self.state.frame_seq += 1
 
             self.state.playback_state = playback_state
+            self.state.active_side = tracker_state.get("active_side")
+            self.state.spread_mode = bool(tracker_state.get("spread_mode", self.state.spread_mode))
             self.state.hover_verse_key = hover_vk
             self.state.hover_word_index = hover_wi
             self.state.audio_verse_key = audio_vk
@@ -299,6 +348,8 @@ class IqraLensEngine:
 
         with self.state.lock:
             self.state.playback_state = playback_state
+            self.state.active_side = tracker_state.get("active_side")
+            self.state.spread_mode = bool(tracker_state.get("spread_mode", self.state.spread_mode))
             self.state.hover_verse_key = hover_vk
             self.state.hover_word_index = hover_wi
             self.state.audio_verse_key = audio_vk
@@ -337,6 +388,47 @@ class IqraLensEngine:
         with self.state.lock:
             self.state.last_verse_key = verse_key
 
+    def _get_or_download_chapter_audio_locked(
+        self,
+        reciter_id: int,
+        chapter_number: int,
+    ) -> tuple[Path, list[dict[str, Any]]]:
+        """Return cached (mp3_path, timestamps) for (reciter_id, chapter_number), fetching if needed."""
+        cached = self._audio_cache.get((reciter_id, chapter_number))
+        if cached is None:
+            client = self._get_qf_client()
+            if client is None:
+                raise QuranFoundationError("QF client credentials unavailable.")
+            audio_data = client.get_chapter_audio(reciter_id, chapter_number)
+            mp3_path = client.download_chapter_audio(
+                reciter_id=reciter_id,
+                chapter_number=chapter_number,
+                audio_url=audio_data["audio_url"],
+            )
+            cached = (mp3_path, audio_data["timestamps"])
+            self._audio_cache[(reciter_id, chapter_number)] = cached
+        return cached
+
+    def preload_chapter_audio(self, reciter_id: int, chapter_number: int) -> None:
+        """Download and cache chapter MP3 + timestamps in memory without interrupting active playback."""
+        reciter_id = int(reciter_id)
+        chapter_number = int(chapter_number)
+        with self._chapter_load_lock:
+            self._get_or_download_chapter_audio_locked(reciter_id, chapter_number)
+
+    def _preload_spread_chapters(
+        self,
+        reciter_id: int,
+        verses: list[dict[str, Any]],
+        fallback_chapter: int = 1,
+    ) -> None:
+        """Preload MP3s for every chapter appearing across the spread and load the primary chapter."""
+        chapters = self._chapters_for_verses(verses, fallback=fallback_chapter)
+        for ch in chapters:
+            self.preload_chapter_audio(reciter_id, ch)
+        if chapters:
+            self.ensure_chapter_loaded(reciter_id, chapters[0])
+
     def ensure_chapter_loaded(self, reciter_id: int, chapter_number: int) -> None:
         """Download (if needed) and load chapter MP3 + timestamps into AudioPlayer."""
         reciter_id = int(reciter_id)
@@ -351,21 +443,9 @@ class IqraLensEngine:
             if already_loaded:
                 return
 
-            cached = self._audio_cache.get((reciter_id, chapter_number))
-            if cached is None:
-                client = self._get_qf_client()
-                if client is None:
-                    raise QuranFoundationError("QF client credentials unavailable.")
-                audio_data = client.get_chapter_audio(reciter_id, chapter_number)
-                mp3_path = client.download_chapter_audio(
-                    reciter_id=reciter_id,
-                    chapter_number=chapter_number,
-                    audio_url=audio_data["audio_url"],
-                )
-                cached = (mp3_path, audio_data["timestamps"])
-                self._audio_cache[(reciter_id, chapter_number)] = cached
-
-            mp3_path, timestamps = cached
+            mp3_path, timestamps = self._get_or_download_chapter_audio_locked(
+                reciter_id, chapter_number
+            )
             self.player.load_chapter(mp3_path, timestamps)
             with self.state.lock:
                 self.state.loaded_chapter = chapter_number
@@ -470,21 +550,49 @@ class IqraLensEngine:
         return fallback_verses
 
     def load_page(self, page_number: int, preload_audio: bool = True) -> dict[str, Any]:
-        """Switch active Mushaf page (1..604), load layout & verses, and preload chapter audio."""
-        page_num = int(page_number)
-        if not (1 <= page_num <= 604):
-            raise ValueError(f"page_number must be between 1 and 604, got {page_num}.")
+        """Switch active Mushaf page/spread (1..604), load layouts & verses, and preload chapter audio."""
+        spread_mode = bool(self.tracker.calibrator.spread_mode)
+        right_page, left_page = normalize_spread_pages(page_number, spread_mode)
 
         self.player.stop()
-        layout = self.tracker.load_page(page_num, layouts_dir=LAYOUTS_DIR)
-        verses = self._load_or_fetch_page_verses(page_num)
-        first_vk = verses[0]["verse_key"] if verses else None
+        right_layout, _left_layout = self.tracker.load_spread(
+            right_page=right_page,
+            left_page=left_page,
+            layouts_dir=LAYOUTS_DIR,
+        )
+        right_verses = [
+            {**v, "page_number": right_page}
+            for v in self._load_or_fetch_page_verses(right_page)
+        ]
+        left_verses = (
+            [
+                {**v, "page_number": left_page}
+                for v in self._load_or_fetch_page_verses(left_page)
+            ]
+            if left_page is not None
+            else []
+        )
+        combined_verses = right_verses + left_verses
+        first_vk = combined_verses[0]["verse_key"] if combined_verses else None
+
+        if left_page is not None:
+            page_name = f"Pages {right_page} – {left_page}"
+            status_msg = f"Switched to Spread: Pages {right_page} – {left_page}"
+        else:
+            page_name = right_layout.name or f"Page {right_page}"
+            status_msg = f"Switched to Page {right_page}"
 
         with self.state.lock:
-            self.state.page_number = page_num
+            self.state.spread_mode = spread_mode
+            self.state.page_number = right_page
+            self.state.right_page = right_page
+            self.state.left_page = left_page
             self.state.page_version += 1
-            self.state.page_name = layout.name or f"Page {page_num}"
-            self.state.page_verses = verses
+            self.state.page_name = page_name
+            self.state.right_verses = right_verses
+            self.state.left_verses = left_verses
+            self.state.page_verses = combined_verses
+            self.state.active_side = None
             self.state.verse_key = None
             self.state.word_index = None
             self.state.hover_verse_key = None
@@ -492,16 +600,17 @@ class IqraLensEngine:
             self.state.audio_verse_key = None
             self.state.audio_word_index = None
             self.state.last_verse_key = first_vk
-            self.state.status_message = f"Switched to Page {page_num}"
+            self.state.status_message = status_msg
             reciter_id = self.state.reciter_id
 
-        if preload_audio and verses:
-            chapter = self._primary_chapter_for_verses(verses, fallback=layout.surah)
+        if preload_audio and combined_verses:
             try:
-                self.ensure_chapter_loaded(reciter_id, chapter)
+                self._preload_spread_chapters(
+                    reciter_id, combined_verses, fallback_chapter=right_layout.surah
+                )
             except Exception as exc:
                 with self.state.lock:
-                    self.state.status_message = f"Page {page_num} loaded (audio unavailable: {exc})"
+                    self.state.status_message = f"{page_name} loaded (audio unavailable: {exc})"
 
         return self.get_state_snapshot(include_verses=True)
 
@@ -517,6 +626,21 @@ class IqraLensEngine:
 
         chapter = int(active_vk.split(":", 1)[0]) if ":" in str(active_vk) else 1
         self.ensure_chapter_loaded(reciter_id, chapter)
+        other_chapters = [ch for ch in self._chapters_for_verses(verses, fallback=chapter) if ch != chapter]
+        if other_chapters:
+            def _preload_rest() -> None:
+                for ch in other_chapters:
+                    try:
+                        self.preload_chapter_audio(reciter_id, ch)
+                    except Exception:
+                        pass
+
+            threading.Thread(
+                target=_preload_rest,
+                daemon=True,
+                name="iqralens-reciter-spread-preload",
+            ).start()
+
         with self.state.lock:
             self.state.status_message = f"Reciter switched to ID {reciter_id}"
         return self.get_state_snapshot(include_verses=False)
@@ -527,8 +651,10 @@ class IqraLensEngine:
         y_offset: float | None = None,
         live_border: bool | None = None,
         translation_id: int | None = None,
+        spread_mode: bool | None = None,
     ) -> dict[str, Any]:
         """Apply tracker and display settings in real time."""
+        spread_changed = False
         if dwell_threshold is not None:
             clamped_dwell = round(max(0.05, min(3.0, float(dwell_threshold))), 2)
             self.tracker.set_dwell_seconds(clamped_dwell)
@@ -552,7 +678,18 @@ class IqraLensEngine:
             with self.state.lock:
                 self.state.translation_id = tid
 
-        return self.get_state_snapshot(include_verses=False)
+        if spread_mode is not None:
+            desired = bool(spread_mode)
+            prev = bool(self.tracker.calibrator.spread_mode)
+            updated_spread = self.tracker.set_spread_mode(desired, persist=True)
+            with self.state.lock:
+                self.state.spread_mode = updated_spread
+                current_page = self.state.right_page or self.state.page_number
+            if desired != prev:
+                spread_changed = True
+                return self.load_page(current_page, preload_audio=True)
+
+        return self.get_state_snapshot(include_verses=spread_changed)
 
     def perform_action(self, action: str) -> dict[str, Any]:
         """Execute quick dashboard action: replay, stop, recalibrate, capture_border."""
@@ -589,12 +726,33 @@ class IqraLensEngine:
             else:
                 self.tracker.mapper.cancel()
                 self.tracker.calibrator.start_calibration()
-                msg = "Click 4 corners on the video feed (Top-Left, Top-Right, Bottom-Right, Bottom-Left)"
+                if self.tracker.calibrator.spread_mode:
+                    msg = (
+                        "Click 4 Open Book corners on the video feed "
+                        "(Top-Left, Top-Right, Bottom-Right, Bottom-Left)"
+                    )
+                else:
+                    msg = (
+                        "Click 4 corners on the video feed "
+                        "(Top-Left, Top-Right, Bottom-Right, Bottom-Left)"
+                    )
             with self.state.lock:
                 self.state.calibrated = self.tracker.calibrator.is_calibrated
                 self.state.calibrating = self.tracker.calibrator.calibrating
                 self.state.pending_corners = len(self.tracker.calibrator.pending_corners)
                 self.state.status_message = msg
+
+        elif act in ("next_page", "prev_page"):
+            with self.state.lock:
+                spread_mode = bool(self.state.spread_mode)
+                base_page = self.state.right_page if spread_mode else self.state.page_number
+            step = 2 if spread_mode else 1
+            target_page = (
+                min(604, base_page + step)
+                if act == "next_page"
+                else max(1, base_page - step)
+            )
+            return self.load_page(target_page, preload_audio=True)
 
         elif act == "reset_calibration":
             self.tracker.calibrator.reset_calibration()
@@ -668,6 +826,10 @@ class IqraLensEngine:
 
             payload: dict[str, Any] = {
                 "page_number": self.state.page_number,
+                "right_page": self.state.right_page,
+                "left_page": self.state.left_page,
+                "spread_mode": self.state.spread_mode,
+                "active_side": self.state.active_side,
                 "page_version": self.state.page_version,
                 "page_name": self.state.page_name,
                 "verse_key": self.state.verse_key,
@@ -704,6 +866,7 @@ class IqraLensEngine:
                         "verse_key": v["verse_key"],
                         "chapter_number": v["chapter_number"],
                         "verse_number": v["verse_number"],
+                        "page_number": v.get("page_number", self.state.page_number),
                         "text_uthmani": v["text_uthmani"],
                         "words": v["words"],
                         "translation_text": v.get("translations", {}).get(tid_key, ""),
@@ -735,6 +898,7 @@ class SettingsRequest(BaseModel):
         validation_alias=AliasChoices("live_border", "live_border_enabled"),
     )
     translation_id: int | None = None
+    spread_mode: bool | None = None
 
 
 class ActionRequest(BaseModel):
@@ -867,7 +1031,7 @@ async def set_reciter(req: ReciterRequest) -> dict[str, Any]:
 
 @app.post("/api/settings")
 async def update_settings(req: SettingsRequest) -> dict[str, Any]:
-    """Update dwell_threshold, y_offset, live_border, or translation_id in real time."""
+    """Update dwell_threshold, y_offset, live_border, translation_id, or spread_mode in real time."""
     try:
         return await asyncio.to_thread(
             engine.update_settings,
@@ -875,6 +1039,7 @@ async def update_settings(req: SettingsRequest) -> dict[str, Any]:
             y_offset=req.y_offset,
             live_border=req.live_border,
             translation_id=req.translation_id,
+            spread_mode=req.spread_mode,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
