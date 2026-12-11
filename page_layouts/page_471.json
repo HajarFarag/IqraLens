@@ -1,0 +1,1611 @@
+{
+  "page": 471,
+  "surah": 40,
+  "name": "Page 471",
+  "reading_direction": "rtl",
+  "generated": true,
+  "layout_source": "qcf_v2",
+  "verses": [
+    {
+      "verse_key": "40:34",
+      "bbox": [
+        0.0,
+        0.0,
+        1.0,
+        0.2667
+      ],
+      "words": [
+        {
+          "word_index": 1,
+          "text": "وَلَقَدْ",
+          "line_number": 1,
+          "bbox": [
+            0.898,
+            0.0,
+            1.0,
+            0.0667
+          ],
+          "audio_url": "wbw/040_034_001.mp3"
+        },
+        {
+          "word_index": 2,
+          "text": "جَآءَكُمْ",
+          "line_number": 1,
+          "bbox": [
+            0.7097,
+            0.0,
+            0.898,
+            0.0667
+          ],
+          "audio_url": "wbw/040_034_002.mp3"
+        },
+        {
+          "word_index": 3,
+          "text": "يُوسُفُ",
+          "line_number": 1,
+          "bbox": [
+            0.5657,
+            0.0,
+            0.7097,
+            0.0667
+          ],
+          "audio_url": "wbw/040_034_003.mp3"
+        },
+        {
+          "word_index": 4,
+          "text": "مِن",
+          "line_number": 1,
+          "bbox": [
+            0.5014,
+            0.0,
+            0.5657,
+            0.0667
+          ],
+          "audio_url": "wbw/040_034_004.mp3"
+        },
+        {
+          "word_index": 5,
+          "text": "قَبْلُ",
+          "line_number": 1,
+          "bbox": [
+            0.4124,
+            0.0,
+            0.5014,
+            0.0667
+          ],
+          "audio_url": "wbw/040_034_005.mp3"
+        },
+        {
+          "word_index": 6,
+          "text": "بِٱلْبَيِّنَـٰتِ",
+          "line_number": 1,
+          "bbox": [
+            0.2333,
+            0.0,
+            0.4124,
+            0.0667
+          ],
+          "audio_url": "wbw/040_034_006.mp3"
+        },
+        {
+          "word_index": 7,
+          "text": "فَمَا",
+          "line_number": 1,
+          "bbox": [
+            0.1629,
+            0.0,
+            0.2333,
+            0.0667
+          ],
+          "audio_url": "wbw/040_034_007.mp3"
+        },
+        {
+          "word_index": 8,
+          "text": "زِلْتُمْ",
+          "line_number": 1,
+          "bbox": [
+            0.0407,
+            0.0,
+            0.1629,
+            0.0667
+          ],
+          "audio_url": "wbw/040_034_008.mp3"
+        },
+        {
+          "word_index": 9,
+          "text": "فِى",
+          "line_number": 1,
+          "bbox": [
+            0.0,
+            0.0,
+            0.0407,
+            0.0667
+          ],
+          "audio_url": "wbw/040_034_009.mp3"
+        },
+        {
+          "word_index": 10,
+          "text": "شَكٍّۢ",
+          "line_number": 2,
+          "bbox": [
+            0.9025,
+            0.0667,
+            1.0,
+            0.1333
+          ],
+          "audio_url": "wbw/040_034_010.mp3"
+        },
+        {
+          "word_index": 11,
+          "text": "مِّمَّا",
+          "line_number": 2,
+          "bbox": [
+            0.8224,
+            0.0667,
+            0.9025,
+            0.1333
+          ],
+          "audio_url": "wbw/040_034_011.mp3"
+        },
+        {
+          "word_index": 12,
+          "text": "جَآءَكُم",
+          "line_number": 2,
+          "bbox": [
+            0.6334,
+            0.0667,
+            0.8224,
+            0.1333
+          ],
+          "audio_url": "wbw/040_034_012.mp3"
+        },
+        {
+          "word_index": 13,
+          "text": "بِهِۦ ۖ",
+          "line_number": 2,
+          "bbox": [
+            0.5635,
+            0.0667,
+            0.6334,
+            0.1333
+          ],
+          "audio_url": "wbw/040_034_013.mp3"
+        },
+        {
+          "word_index": 14,
+          "text": "حَتَّىٰٓ",
+          "line_number": 2,
+          "bbox": [
+            0.4847,
+            0.0667,
+            0.5635,
+            0.1333
+          ],
+          "audio_url": "wbw/040_034_014.mp3"
+        },
+        {
+          "word_index": 15,
+          "text": "إِذَا",
+          "line_number": 2,
+          "bbox": [
+            0.4203,
+            0.0667,
+            0.4847,
+            0.1333
+          ],
+          "audio_url": "wbw/040_034_015.mp3"
+        },
+        {
+          "word_index": 16,
+          "text": "هَلَكَ",
+          "line_number": 2,
+          "bbox": [
+            0.317,
+            0.0667,
+            0.4203,
+            0.1333
+          ],
+          "audio_url": "wbw/040_034_016.mp3"
+        },
+        {
+          "word_index": 17,
+          "text": "قُلْتُمْ",
+          "line_number": 2,
+          "bbox": [
+            0.2124,
+            0.0667,
+            0.317,
+            0.1333
+          ],
+          "audio_url": "wbw/040_034_017.mp3"
+        },
+        {
+          "word_index": 18,
+          "text": "لَن",
+          "line_number": 2,
+          "bbox": [
+            0.1667,
+            0.0667,
+            0.2124,
+            0.1333
+          ],
+          "audio_url": "wbw/040_034_018.mp3"
+        },
+        {
+          "word_index": 19,
+          "text": "يَبْعَثَ",
+          "line_number": 2,
+          "bbox": [
+            0.0587,
+            0.0667,
+            0.1667,
+            0.1333
+          ],
+          "audio_url": "wbw/040_034_019.mp3"
+        },
+        {
+          "word_index": 20,
+          "text": "ٱللَّهُ",
+          "line_number": 2,
+          "bbox": [
+            0.0,
+            0.0667,
+            0.0587,
+            0.1333
+          ],
+          "audio_url": "wbw/040_034_020.mp3"
+        },
+        {
+          "word_index": 21,
+          "text": "مِنۢ",
+          "line_number": 3,
+          "bbox": [
+            0.93,
+            0.1333,
+            1.0,
+            0.2
+          ],
+          "audio_url": "wbw/040_034_021.mp3"
+        },
+        {
+          "word_index": 22,
+          "text": "بَعْدِهِۦ",
+          "line_number": 3,
+          "bbox": [
+            0.7998,
+            0.1333,
+            0.93,
+            0.2
+          ],
+          "audio_url": "wbw/040_034_022.mp3"
+        },
+        {
+          "word_index": 23,
+          "text": "رَسُولًۭا ۚ",
+          "line_number": 3,
+          "bbox": [
+            0.6735,
+            0.1333,
+            0.7998,
+            0.2
+          ],
+          "audio_url": "wbw/040_034_023.mp3"
+        },
+        {
+          "word_index": 24,
+          "text": "كَذَٰلِكَ",
+          "line_number": 3,
+          "bbox": [
+            0.4852,
+            0.1333,
+            0.6735,
+            0.2
+          ],
+          "audio_url": "wbw/040_034_024.mp3"
+        },
+        {
+          "word_index": 25,
+          "text": "يُضِلُّ",
+          "line_number": 3,
+          "bbox": [
+            0.3579,
+            0.1333,
+            0.4852,
+            0.2
+          ],
+          "audio_url": "wbw/040_034_025.mp3"
+        },
+        {
+          "word_index": 26,
+          "text": "ٱللَّهُ",
+          "line_number": 3,
+          "bbox": [
+            0.2805,
+            0.1333,
+            0.3579,
+            0.2
+          ],
+          "audio_url": "wbw/040_034_026.mp3"
+        },
+        {
+          "word_index": 27,
+          "text": "مَنْ",
+          "line_number": 3,
+          "bbox": [
+            0.2099,
+            0.1333,
+            0.2805,
+            0.2
+          ],
+          "audio_url": "wbw/040_034_027.mp3"
+        },
+        {
+          "word_index": 28,
+          "text": "هُوَ",
+          "line_number": 3,
+          "bbox": [
+            0.1423,
+            0.1333,
+            0.2099,
+            0.2
+          ],
+          "audio_url": "wbw/040_034_028.mp3"
+        },
+        {
+          "word_index": 29,
+          "text": "مُسْرِفٌۭ",
+          "line_number": 3,
+          "bbox": [
+            0.0,
+            0.1333,
+            0.1423,
+            0.2
+          ],
+          "audio_url": "wbw/040_034_029.mp3"
+        },
+        {
+          "word_index": 30,
+          "text": "مُّرْتَابٌ",
+          "line_number": 4,
+          "bbox": [
+            0.866,
+            0.2,
+            1.0,
+            0.2667
+          ],
+          "audio_url": "wbw/040_034_030.mp3"
+        }
+      ]
+    },
+    {
+      "verse_key": "40:35",
+      "bbox": [
+        0.0,
+        0.2,
+        1.0,
+        0.4
+      ],
+      "words": [
+        {
+          "word_index": 1,
+          "text": "ٱلَّذِينَ",
+          "line_number": 4,
+          "bbox": [
+            0.7009,
+            0.2,
+            0.8125,
+            0.2667
+          ],
+          "audio_url": "wbw/040_035_001.mp3"
+        },
+        {
+          "word_index": 2,
+          "text": "يُجَـٰدِلُونَ",
+          "line_number": 4,
+          "bbox": [
+            0.5001,
+            0.2,
+            0.7009,
+            0.2667
+          ],
+          "audio_url": "wbw/040_035_002.mp3"
+        },
+        {
+          "word_index": 3,
+          "text": "فِىٓ",
+          "line_number": 4,
+          "bbox": [
+            0.4458,
+            0.2,
+            0.5001,
+            0.2667
+          ],
+          "audio_url": "wbw/040_035_003.mp3"
+        },
+        {
+          "word_index": 4,
+          "text": "ءَايَـٰتِ",
+          "line_number": 4,
+          "bbox": [
+            0.3232,
+            0.2,
+            0.4458,
+            0.2667
+          ],
+          "audio_url": "wbw/040_035_004.mp3"
+        },
+        {
+          "word_index": 5,
+          "text": "ٱللَّهِ",
+          "line_number": 4,
+          "bbox": [
+            0.2552,
+            0.2,
+            0.3232,
+            0.2667
+          ],
+          "audio_url": "wbw/040_035_005.mp3"
+        },
+        {
+          "word_index": 6,
+          "text": "بِغَيْرِ",
+          "line_number": 4,
+          "bbox": [
+            0.1395,
+            0.2,
+            0.2552,
+            0.2667
+          ],
+          "audio_url": "wbw/040_035_006.mp3"
+        },
+        {
+          "word_index": 7,
+          "text": "سُلْطَـٰنٍ",
+          "line_number": 4,
+          "bbox": [
+            0.0,
+            0.2,
+            0.1395,
+            0.2667
+          ],
+          "audio_url": "wbw/040_035_007.mp3"
+        },
+        {
+          "word_index": 8,
+          "text": "أَتَىٰهُمْ ۖ",
+          "line_number": 5,
+          "bbox": [
+            0.8848,
+            0.2667,
+            1.0,
+            0.3333
+          ],
+          "audio_url": "wbw/040_035_008.mp3"
+        },
+        {
+          "word_index": 9,
+          "text": "كَبُرَ",
+          "line_number": 5,
+          "bbox": [
+            0.7452,
+            0.2667,
+            0.8848,
+            0.3333
+          ],
+          "audio_url": "wbw/040_035_009.mp3"
+        },
+        {
+          "word_index": 10,
+          "text": "مَقْتًا",
+          "line_number": 5,
+          "bbox": [
+            0.6413,
+            0.2667,
+            0.7452,
+            0.3333
+          ],
+          "audio_url": "wbw/040_035_010.mp3"
+        },
+        {
+          "word_index": 11,
+          "text": "عِندَ",
+          "line_number": 5,
+          "bbox": [
+            0.551,
+            0.2667,
+            0.6413,
+            0.3333
+          ],
+          "audio_url": "wbw/040_035_011.mp3"
+        },
+        {
+          "word_index": 12,
+          "text": "ٱللَّهِ",
+          "line_number": 5,
+          "bbox": [
+            0.4738,
+            0.2667,
+            0.551,
+            0.3333
+          ],
+          "audio_url": "wbw/040_035_012.mp3"
+        },
+        {
+          "word_index": 13,
+          "text": "وَعِندَ",
+          "line_number": 5,
+          "bbox": [
+            0.3567,
+            0.2667,
+            0.4738,
+            0.3333
+          ],
+          "audio_url": "wbw/040_035_013.mp3"
+        },
+        {
+          "word_index": 14,
+          "text": "ٱلَّذِينَ",
+          "line_number": 5,
+          "bbox": [
+            0.2447,
+            0.2667,
+            0.3567,
+            0.3333
+          ],
+          "audio_url": "wbw/040_035_014.mp3"
+        },
+        {
+          "word_index": 15,
+          "text": "ءَامَنُوا۟ ۚ",
+          "line_number": 5,
+          "bbox": [
+            0.1298,
+            0.2667,
+            0.2447,
+            0.3333
+          ],
+          "audio_url": "wbw/040_035_015.mp3"
+        },
+        {
+          "word_index": 16,
+          "text": "كَذَٰلِكَ",
+          "line_number": 5,
+          "bbox": [
+            0.0,
+            0.2667,
+            0.1298,
+            0.3333
+          ],
+          "audio_url": "wbw/040_035_016.mp3"
+        },
+        {
+          "word_index": 17,
+          "text": "يَطْبَعُ",
+          "line_number": 6,
+          "bbox": [
+            0.8917,
+            0.3333,
+            1.0,
+            0.4
+          ],
+          "audio_url": "wbw/040_035_017.mp3"
+        },
+        {
+          "word_index": 18,
+          "text": "ٱللَّهُ",
+          "line_number": 6,
+          "bbox": [
+            0.8178,
+            0.3333,
+            0.8917,
+            0.4
+          ],
+          "audio_url": "wbw/040_035_018.mp3"
+        },
+        {
+          "word_index": 19,
+          "text": "عَلَىٰ",
+          "line_number": 6,
+          "bbox": [
+            0.7554,
+            0.3333,
+            0.8178,
+            0.4
+          ],
+          "audio_url": "wbw/040_035_019.mp3"
+        },
+        {
+          "word_index": 20,
+          "text": "كُلِّ",
+          "line_number": 6,
+          "bbox": [
+            0.6199,
+            0.3333,
+            0.7554,
+            0.4
+          ],
+          "audio_url": "wbw/040_035_020.mp3"
+        },
+        {
+          "word_index": 21,
+          "text": "قَلْبِ",
+          "line_number": 6,
+          "bbox": [
+            0.5283,
+            0.3333,
+            0.6199,
+            0.4
+          ],
+          "audio_url": "wbw/040_035_021.mp3"
+        },
+        {
+          "word_index": 22,
+          "text": "مُتَكَبِّرٍۢ",
+          "line_number": 6,
+          "bbox": [
+            0.4024,
+            0.3333,
+            0.5283,
+            0.4
+          ],
+          "audio_url": "wbw/040_035_022.mp3"
+        },
+        {
+          "word_index": 23,
+          "text": "جَبَّارٍۢ",
+          "line_number": 6,
+          "bbox": [
+            0.2795,
+            0.3333,
+            0.4024,
+            0.4
+          ],
+          "audio_url": "wbw/040_035_023.mp3"
+        }
+      ]
+    },
+    {
+      "verse_key": "40:36",
+      "bbox": [
+        0.0,
+        0.3333,
+        1.0,
+        0.4667
+      ],
+      "words": [
+        {
+          "word_index": 1,
+          "text": "وَقَالَ",
+          "line_number": 6,
+          "bbox": [
+            0.1312,
+            0.3333,
+            0.2225,
+            0.4
+          ],
+          "audio_url": "wbw/040_036_001.mp3"
+        },
+        {
+          "word_index": 2,
+          "text": "فِرْعَوْنُ",
+          "line_number": 6,
+          "bbox": [
+            0.0,
+            0.3333,
+            0.1312,
+            0.4
+          ],
+          "audio_url": "wbw/040_036_002.mp3"
+        },
+        {
+          "word_index": 3,
+          "text": "يَـٰهَـٰمَـٰنُ",
+          "line_number": 7,
+          "bbox": [
+            0.8618,
+            0.4,
+            1.0,
+            0.4667
+          ],
+          "audio_url": "wbw/040_036_003.mp3"
+        },
+        {
+          "word_index": 4,
+          "text": "ٱبْنِ",
+          "line_number": 7,
+          "bbox": [
+            0.7969,
+            0.4,
+            0.8618,
+            0.4667
+          ],
+          "audio_url": "wbw/040_036_004.mp3"
+        },
+        {
+          "word_index": 5,
+          "text": "لِى",
+          "line_number": 7,
+          "bbox": [
+            0.7483,
+            0.4,
+            0.7969,
+            0.4667
+          ],
+          "audio_url": "wbw/040_036_005.mp3"
+        },
+        {
+          "word_index": 6,
+          "text": "صَرْحًۭا",
+          "line_number": 7,
+          "bbox": [
+            0.6223,
+            0.4,
+            0.7483,
+            0.4667
+          ],
+          "audio_url": "wbw/040_036_006.mp3"
+        },
+        {
+          "word_index": 7,
+          "text": "لَّعَلِّىٓ",
+          "line_number": 7,
+          "bbox": [
+            0.5185,
+            0.4,
+            0.6223,
+            0.4667
+          ],
+          "audio_url": "wbw/040_036_007.mp3"
+        },
+        {
+          "word_index": 8,
+          "text": "أَبْلُغُ",
+          "line_number": 7,
+          "bbox": [
+            0.4328,
+            0.4,
+            0.5185,
+            0.4667
+          ],
+          "audio_url": "wbw/040_036_008.mp3"
+        },
+        {
+          "word_index": 9,
+          "text": "ٱلْأَسْبَـٰبَ",
+          "line_number": 7,
+          "bbox": [
+            0.213,
+            0.4,
+            0.4328,
+            0.4667
+          ],
+          "audio_url": "wbw/040_036_009.mp3"
+        }
+      ]
+    },
+    {
+      "verse_key": "40:37",
+      "bbox": [
+        0.0,
+        0.4,
+        1.0,
+        0.6667
+      ],
+      "words": [
+        {
+          "word_index": 1,
+          "text": "أَسْبَـٰبَ",
+          "line_number": 7,
+          "bbox": [
+            0.0,
+            0.4,
+            0.1517,
+            0.4667
+          ],
+          "audio_url": "wbw/040_037_001.mp3"
+        },
+        {
+          "word_index": 2,
+          "text": "ٱلسَّمَـٰوَٰتِ",
+          "line_number": 8,
+          "bbox": [
+            0.8024,
+            0.4667,
+            1.0,
+            0.5333
+          ],
+          "audio_url": "wbw/040_037_002.mp3"
+        },
+        {
+          "word_index": 3,
+          "text": "فَأَطَّلِعَ",
+          "line_number": 8,
+          "bbox": [
+            0.6833,
+            0.4667,
+            0.8024,
+            0.5333
+          ],
+          "audio_url": "wbw/040_037_003.mp3"
+        },
+        {
+          "word_index": 4,
+          "text": "إِلَىٰٓ",
+          "line_number": 8,
+          "bbox": [
+            0.6239,
+            0.4667,
+            0.6833,
+            0.5333
+          ],
+          "audio_url": "wbw/040_037_004.mp3"
+        },
+        {
+          "word_index": 5,
+          "text": "إِلَـٰهِ",
+          "line_number": 8,
+          "bbox": [
+            0.5419,
+            0.4667,
+            0.6239,
+            0.5333
+          ],
+          "audio_url": "wbw/040_037_005.mp3"
+        },
+        {
+          "word_index": 6,
+          "text": "مُوسَىٰ",
+          "line_number": 8,
+          "bbox": [
+            0.4187,
+            0.4667,
+            0.5419,
+            0.5333
+          ],
+          "audio_url": "wbw/040_037_006.mp3"
+        },
+        {
+          "word_index": 7,
+          "text": "وَإِنِّى",
+          "line_number": 8,
+          "bbox": [
+            0.332,
+            0.4667,
+            0.4187,
+            0.5333
+          ],
+          "audio_url": "wbw/040_037_007.mp3"
+        },
+        {
+          "word_index": 8,
+          "text": "لَأَظُنُّهُۥ",
+          "line_number": 8,
+          "bbox": [
+            0.1674,
+            0.4667,
+            0.332,
+            0.5333
+          ],
+          "audio_url": "wbw/040_037_008.mp3"
+        },
+        {
+          "word_index": 9,
+          "text": "كَـٰذِبًۭا ۚ",
+          "line_number": 8,
+          "bbox": [
+            0.0,
+            0.4667,
+            0.1674,
+            0.5333
+          ],
+          "audio_url": "wbw/040_037_009.mp3"
+        },
+        {
+          "word_index": 10,
+          "text": "وَكَذَٰلِكَ",
+          "line_number": 9,
+          "bbox": [
+            0.7933,
+            0.5333,
+            1.0,
+            0.6
+          ],
+          "audio_url": "wbw/040_037_010.mp3"
+        },
+        {
+          "word_index": 11,
+          "text": "زُيِّنَ",
+          "line_number": 9,
+          "bbox": [
+            0.7195,
+            0.5333,
+            0.7933,
+            0.6
+          ],
+          "audio_url": "wbw/040_037_011.mp3"
+        },
+        {
+          "word_index": 12,
+          "text": "لِفِرْعَوْنَ",
+          "line_number": 9,
+          "bbox": [
+            0.5512,
+            0.5333,
+            0.7195,
+            0.6
+          ],
+          "audio_url": "wbw/040_037_012.mp3"
+        },
+        {
+          "word_index": 13,
+          "text": "سُوٓءُ",
+          "line_number": 9,
+          "bbox": [
+            0.4588,
+            0.5333,
+            0.5512,
+            0.6
+          ],
+          "audio_url": "wbw/040_037_013.mp3"
+        },
+        {
+          "word_index": 14,
+          "text": "عَمَلِهِۦ",
+          "line_number": 9,
+          "bbox": [
+            0.3149,
+            0.5333,
+            0.4588,
+            0.6
+          ],
+          "audio_url": "wbw/040_037_014.mp3"
+        },
+        {
+          "word_index": 15,
+          "text": "وَصُدَّ",
+          "line_number": 9,
+          "bbox": [
+            0.2034,
+            0.5333,
+            0.3149,
+            0.6
+          ],
+          "audio_url": "wbw/040_037_015.mp3"
+        },
+        {
+          "word_index": 16,
+          "text": "عَنِ",
+          "line_number": 9,
+          "bbox": [
+            0.1381,
+            0.5333,
+            0.2034,
+            0.6
+          ],
+          "audio_url": "wbw/040_037_016.mp3"
+        },
+        {
+          "word_index": 17,
+          "text": "ٱلسَّبِيلِ ۚ",
+          "line_number": 9,
+          "bbox": [
+            0.0,
+            0.5333,
+            0.1381,
+            0.6
+          ],
+          "audio_url": "wbw/040_037_017.mp3"
+        },
+        {
+          "word_index": 18,
+          "text": "وَمَا",
+          "line_number": 10,
+          "bbox": [
+            0.9282,
+            0.6,
+            1.0,
+            0.6667
+          ],
+          "audio_url": "wbw/040_037_018.mp3"
+        },
+        {
+          "word_index": 19,
+          "text": "كَيْدُ",
+          "line_number": 10,
+          "bbox": [
+            0.7904,
+            0.6,
+            0.9282,
+            0.6667
+          ],
+          "audio_url": "wbw/040_037_019.mp3"
+        },
+        {
+          "word_index": 20,
+          "text": "فِرْعَوْنَ",
+          "line_number": 10,
+          "bbox": [
+            0.6273,
+            0.6,
+            0.7904,
+            0.6667
+          ],
+          "audio_url": "wbw/040_037_020.mp3"
+        },
+        {
+          "word_index": 21,
+          "text": "إِلَّا",
+          "line_number": 10,
+          "bbox": [
+            0.563,
+            0.6,
+            0.6273,
+            0.6667
+          ],
+          "audio_url": "wbw/040_037_021.mp3"
+        },
+        {
+          "word_index": 22,
+          "text": "فِى",
+          "line_number": 10,
+          "bbox": [
+            0.5078,
+            0.6,
+            0.563,
+            0.6667
+          ],
+          "audio_url": "wbw/040_037_022.mp3"
+        },
+        {
+          "word_index": 23,
+          "text": "تَبَابٍۢ",
+          "line_number": 10,
+          "bbox": [
+            0.3917,
+            0.6,
+            0.5078,
+            0.6667
+          ],
+          "audio_url": "wbw/040_037_023.mp3"
+        }
+      ]
+    },
+    {
+      "verse_key": "40:38",
+      "bbox": [
+        0.0,
+        0.6,
+        1.0,
+        0.7333
+      ],
+      "words": [
+        {
+          "word_index": 1,
+          "text": "وَقَالَ",
+          "line_number": 10,
+          "bbox": [
+            0.2437,
+            0.6,
+            0.3344,
+            0.6667
+          ],
+          "audio_url": "wbw/040_038_001.mp3"
+        },
+        {
+          "word_index": 2,
+          "text": "ٱلَّذِىٓ",
+          "line_number": 10,
+          "bbox": [
+            0.0931,
+            0.6,
+            0.2437,
+            0.6667
+          ],
+          "audio_url": "wbw/040_038_002.mp3"
+        },
+        {
+          "word_index": 3,
+          "text": "ءَامَنَ",
+          "line_number": 10,
+          "bbox": [
+            0.0,
+            0.6,
+            0.0931,
+            0.6667
+          ],
+          "audio_url": "wbw/040_038_003.mp3"
+        },
+        {
+          "word_index": 4,
+          "text": "يَـٰقَوْمِ",
+          "line_number": 11,
+          "bbox": [
+            0.8781,
+            0.6667,
+            1.0,
+            0.7333
+          ],
+          "audio_url": "wbw/040_038_004.mp3"
+        },
+        {
+          "word_index": 5,
+          "text": "ٱتَّبِعُونِ",
+          "line_number": 11,
+          "bbox": [
+            0.711,
+            0.6667,
+            0.8781,
+            0.7333
+          ],
+          "audio_url": "wbw/040_038_005.mp3"
+        },
+        {
+          "word_index": 6,
+          "text": "أَهْدِكُمْ",
+          "line_number": 11,
+          "bbox": [
+            0.5105,
+            0.6667,
+            0.711,
+            0.7333
+          ],
+          "audio_url": "wbw/040_038_006.mp3"
+        },
+        {
+          "word_index": 7,
+          "text": "سَبِيلَ",
+          "line_number": 11,
+          "bbox": [
+            0.3664,
+            0.6667,
+            0.5105,
+            0.7333
+          ],
+          "audio_url": "wbw/040_038_007.mp3"
+        },
+        {
+          "word_index": 8,
+          "text": "ٱلرَّشَادِ",
+          "line_number": 11,
+          "bbox": [
+            0.1824,
+            0.6667,
+            0.3664,
+            0.7333
+          ],
+          "audio_url": "wbw/040_038_008.mp3"
+        }
+      ]
+    },
+    {
+      "verse_key": "40:39",
+      "bbox": [
+        0.0,
+        0.6667,
+        1.0,
+        0.8667
+      ],
+      "words": [
+        {
+          "word_index": 1,
+          "text": "يَـٰقَوْمِ",
+          "line_number": 11,
+          "bbox": [
+            0.0,
+            0.6667,
+            0.1269,
+            0.7333
+          ],
+          "audio_url": "wbw/040_039_001.mp3"
+        },
+        {
+          "word_index": 2,
+          "text": "إِنَّمَا",
+          "line_number": 12,
+          "bbox": [
+            0.9021,
+            0.7333,
+            1.0,
+            0.8
+          ],
+          "audio_url": "wbw/040_039_002.mp3"
+        },
+        {
+          "word_index": 3,
+          "text": "هَـٰذِهِ",
+          "line_number": 12,
+          "bbox": [
+            0.7922,
+            0.7333,
+            0.9021,
+            0.8
+          ],
+          "audio_url": "wbw/040_039_003.mp3"
+        },
+        {
+          "word_index": 4,
+          "text": "ٱلْحَيَوٰةُ",
+          "line_number": 12,
+          "bbox": [
+            0.6259,
+            0.7333,
+            0.7922,
+            0.8
+          ],
+          "audio_url": "wbw/040_039_004.mp3"
+        },
+        {
+          "word_index": 5,
+          "text": "ٱلدُّنْيَا",
+          "line_number": 12,
+          "bbox": [
+            0.4873,
+            0.7333,
+            0.6259,
+            0.8
+          ],
+          "audio_url": "wbw/040_039_005.mp3"
+        },
+        {
+          "word_index": 6,
+          "text": "مَتَـٰعٌۭ",
+          "line_number": 12,
+          "bbox": [
+            0.3913,
+            0.7333,
+            0.4873,
+            0.8
+          ],
+          "audio_url": "wbw/040_039_006.mp3"
+        },
+        {
+          "word_index": 7,
+          "text": "وَإِنَّ",
+          "line_number": 12,
+          "bbox": [
+            0.2632,
+            0.7333,
+            0.3913,
+            0.8
+          ],
+          "audio_url": "wbw/040_039_007.mp3"
+        },
+        {
+          "word_index": 8,
+          "text": "ٱلْـَٔاخِرَةَ",
+          "line_number": 12,
+          "bbox": [
+            0.0871,
+            0.7333,
+            0.2632,
+            0.8
+          ],
+          "audio_url": "wbw/040_039_008.mp3"
+        },
+        {
+          "word_index": 9,
+          "text": "هِىَ",
+          "line_number": 12,
+          "bbox": [
+            0.0,
+            0.7333,
+            0.0871,
+            0.8
+          ],
+          "audio_url": "wbw/040_039_009.mp3"
+        },
+        {
+          "word_index": 10,
+          "text": "دَارُ",
+          "line_number": 13,
+          "bbox": [
+            0.9397,
+            0.8,
+            1.0,
+            0.8667
+          ],
+          "audio_url": "wbw/040_039_010.mp3"
+        },
+        {
+          "word_index": 11,
+          "text": "ٱلْقَرَارِ",
+          "line_number": 13,
+          "bbox": [
+            0.794,
+            0.8,
+            0.9397,
+            0.8667
+          ],
+          "audio_url": "wbw/040_039_011.mp3"
+        }
+      ]
+    },
+    {
+      "verse_key": "40:40",
+      "bbox": [
+        0.0,
+        0.8,
+        1.0,
+        1.0
+      ],
+      "words": [
+        {
+          "word_index": 1,
+          "text": "مَنْ",
+          "line_number": 13,
+          "bbox": [
+            0.6736,
+            0.8,
+            0.7333,
+            0.8667
+          ],
+          "audio_url": "wbw/040_040_001.mp3"
+        },
+        {
+          "word_index": 2,
+          "text": "عَمِلَ",
+          "line_number": 13,
+          "bbox": [
+            0.5598,
+            0.8,
+            0.6736,
+            0.8667
+          ],
+          "audio_url": "wbw/040_040_002.mp3"
+        },
+        {
+          "word_index": 3,
+          "text": "سَيِّئَةًۭ",
+          "line_number": 13,
+          "bbox": [
+            0.4117,
+            0.8,
+            0.5598,
+            0.8667
+          ],
+          "audio_url": "wbw/040_040_003.mp3"
+        },
+        {
+          "word_index": 4,
+          "text": "فَلَا",
+          "line_number": 13,
+          "bbox": [
+            0.3474,
+            0.8,
+            0.4117,
+            0.8667
+          ],
+          "audio_url": "wbw/040_040_004.mp3"
+        },
+        {
+          "word_index": 5,
+          "text": "يُجْزَىٰٓ",
+          "line_number": 13,
+          "bbox": [
+            0.18,
+            0.8,
+            0.3474,
+            0.8667
+          ],
+          "audio_url": "wbw/040_040_005.mp3"
+        },
+        {
+          "word_index": 6,
+          "text": "إِلَّا",
+          "line_number": 13,
+          "bbox": [
+            0.1177,
+            0.8,
+            0.18,
+            0.8667
+          ],
+          "audio_url": "wbw/040_040_006.mp3"
+        },
+        {
+          "word_index": 7,
+          "text": "مِثْلَهَا ۖ",
+          "line_number": 13,
+          "bbox": [
+            0.0,
+            0.8,
+            0.1177,
+            0.8667
+          ],
+          "audio_url": "wbw/040_040_007.mp3"
+        },
+        {
+          "word_index": 8,
+          "text": "وَمَنْ",
+          "line_number": 14,
+          "bbox": [
+            0.9196,
+            0.8667,
+            1.0,
+            0.9333
+          ],
+          "audio_url": "wbw/040_040_008.mp3"
+        },
+        {
+          "word_index": 9,
+          "text": "عَمِلَ",
+          "line_number": 14,
+          "bbox": [
+            0.8063,
+            0.8667,
+            0.9196,
+            0.9333
+          ],
+          "audio_url": "wbw/040_040_009.mp3"
+        },
+        {
+          "word_index": 10,
+          "text": "صَـٰلِحًۭا",
+          "line_number": 14,
+          "bbox": [
+            0.6731,
+            0.8667,
+            0.8063,
+            0.9333
+          ],
+          "audio_url": "wbw/040_040_010.mp3"
+        },
+        {
+          "word_index": 11,
+          "text": "مِّن",
+          "line_number": 14,
+          "bbox": [
+            0.6021,
+            0.8667,
+            0.6731,
+            0.9333
+          ],
+          "audio_url": "wbw/040_040_011.mp3"
+        },
+        {
+          "word_index": 12,
+          "text": "ذَكَرٍ",
+          "line_number": 14,
+          "bbox": [
+            0.4511,
+            0.8667,
+            0.6021,
+            0.9333
+          ],
+          "audio_url": "wbw/040_040_012.mp3"
+        },
+        {
+          "word_index": 13,
+          "text": "أَوْ",
+          "line_number": 14,
+          "bbox": [
+            0.4099,
+            0.8667,
+            0.4511,
+            0.9333
+          ],
+          "audio_url": "wbw/040_040_013.mp3"
+        },
+        {
+          "word_index": 14,
+          "text": "أُنثَىٰ",
+          "line_number": 14,
+          "bbox": [
+            0.3344,
+            0.8667,
+            0.4099,
+            0.9333
+          ],
+          "audio_url": "wbw/040_040_014.mp3"
+        },
+        {
+          "word_index": 15,
+          "text": "وَهُوَ",
+          "line_number": 14,
+          "bbox": [
+            0.2516,
+            0.8667,
+            0.3344,
+            0.9333
+          ],
+          "audio_url": "wbw/040_040_015.mp3"
+        },
+        {
+          "word_index": 16,
+          "text": "مُؤْمِنٌۭ",
+          "line_number": 14,
+          "bbox": [
+            0.1374,
+            0.8667,
+            0.2516,
+            0.9333
+          ],
+          "audio_url": "wbw/040_040_016.mp3"
+        },
+        {
+          "word_index": 17,
+          "text": "فَأُو۟لَـٰٓئِكَ",
+          "line_number": 14,
+          "bbox": [
+            0.0,
+            0.8667,
+            0.1374,
+            0.9333
+          ],
+          "audio_url": "wbw/040_040_017.mp3"
+        },
+        {
+          "word_index": 18,
+          "text": "يَدْخُلُونَ",
+          "line_number": 15,
+          "bbox": [
+            0.7598,
+            0.9333,
+            1.0,
+            1.0
+          ],
+          "audio_url": "wbw/040_040_018.mp3"
+        },
+        {
+          "word_index": 19,
+          "text": "ٱلْجَنَّةَ",
+          "line_number": 15,
+          "bbox": [
+            0.6174,
+            0.9333,
+            0.7598,
+            1.0
+          ],
+          "audio_url": "wbw/040_040_019.mp3"
+        },
+        {
+          "word_index": 20,
+          "text": "يُرْزَقُونَ",
+          "line_number": 15,
+          "bbox": [
+            0.4248,
+            0.9333,
+            0.6174,
+            1.0
+          ],
+          "audio_url": "wbw/040_040_020.mp3"
+        },
+        {
+          "word_index": 21,
+          "text": "فِيهَا",
+          "line_number": 15,
+          "bbox": [
+            0.3432,
+            0.9333,
+            0.4248,
+            1.0
+          ],
+          "audio_url": "wbw/040_040_021.mp3"
+        },
+        {
+          "word_index": 22,
+          "text": "بِغَيْرِ",
+          "line_number": 15,
+          "bbox": [
+            0.2357,
+            0.9333,
+            0.3432,
+            1.0
+          ],
+          "audio_url": "wbw/040_040_022.mp3"
+        },
+        {
+          "word_index": 23,
+          "text": "حِسَابٍۢ",
+          "line_number": 15,
+          "bbox": [
+            0.0514,
+            0.9333,
+            0.2357,
+            1.0
+          ],
+          "audio_url": "wbw/040_040_023.mp3"
+        }
+      ]
+    }
+  ]
+}

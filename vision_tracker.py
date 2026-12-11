@@ -273,7 +273,7 @@ class PageLayout:
         page_number: int,
         layouts_dir: str | Path = "./page_layouts",
     ) -> PageLayout:
-        """Load custom layout for page_number if present, or auto-generate for Pages 3–604."""
+        """Load prebuilt layout for page_number, or generate via QCF with char-weighted fallback."""
         page_num = int(page_number)
         if not (1 <= page_num <= 604):
             raise ValueError(f"page_number must be between 1 and 604, got {page_num}.")
@@ -283,21 +283,38 @@ class PageLayout:
         if layout_file.is_file():
             return cls(layout_file)
 
-        if page_num == 1:
-            raise FileNotFoundError(
-                f"Custom layout not found for Page {page_num}: {layout_file}"
-            )
-
         try:
             from qf_client import generate_standard_page_layout
 
             generate_standard_page_layout(page_num, output_dir=target_dir)
             return cls(layout_file)
         except Exception:
-            cached_page_file = target_dir.parent / "cache" / "pages" / f"page_{page_num}.json"
+            cache_root = target_dir.parent / "cache"
+            qcf_api_file = cache_root / "qcf" / "api_pages" / f"page_{page_num}.json"
+            qcf_font_file = cache_root / "qcf" / "fonts" / "v2" / f"p{page_num}.ttf"
+            if qcf_api_file.is_file() and qcf_font_file.is_file():
+                from qf_client import QuranFoundationClient
+
+                api_verses = json.loads(qcf_api_file.read_text(encoding="utf-8"))
+                payload = QuranFoundationClient.build_qcf_layout_payload(
+                    page_num, api_verses=api_verses, font_path=qcf_font_file, version="v2"
+                )
+                layout_file.parent.mkdir(parents=True, exist_ok=True)
+                layout_file.write_text(
+                    json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
+                    encoding="utf-8",
+                )
+                return cls(layout_file)
+
+            cached_page_file = cache_root / "pages" / f"page_{page_num}.json"
             if cached_page_file.is_file():
                 cls._build_layout_from_cached_page(page_num, cached_page_file, layout_file)
                 return cls(layout_file)
+
+            if page_num == 1:
+                raise FileNotFoundError(
+                    f"Custom layout not found for Page {page_num}: {layout_file}"
+                )
             raise
 
     @staticmethod
