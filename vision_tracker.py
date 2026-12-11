@@ -1138,6 +1138,7 @@ class VisionTracker:
         ema_alpha: float = 0.35,
         y_offset: float | None = None,
         live_border_enabled: bool = False,
+        auto_white_balance: bool = True,
         on_frame: Callable[[np.ndarray, dict[str, Any]], None] | None = None,
         is_audio_playing: Callable[[], bool] | None = None,
         is_ayah_paused: Callable[[], bool] | None = None,
@@ -1158,6 +1159,9 @@ class VisionTracker:
         self.mapper = PageBoxMapper(self.layout, self.calibrator)
         self.model_path = Path(model_path)
         self.ema_alpha = float(ema_alpha)
+        self.auto_white_balance = bool(auto_white_balance)
+        self._wb_gains: np.ndarray = np.array([1.0, 1.0, 1.0], dtype=np.float32)
+        self._wb_lut_ramp: np.ndarray = np.arange(256, dtype=np.float32)[:, None]
         if y_offset is not None:
             self.calibrator.set_y_offset(y_offset, persist=False)
         self.y_offset = self.calibrator.y_offset
@@ -1335,6 +1339,8 @@ class VisionTracker:
         if os.name == "nt":
             cap = cv2.VideoCapture(self.camera_index, cv2.CAP_DSHOW)
             if cap.isOpened():
+                cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
+                cap.set(cv2.CAP_PROP_AUTO_WB, 1)
                 return cap
             cap.release()
         cap = cv2.VideoCapture(self.camera_index)
@@ -1405,6 +1411,30 @@ class VisionTracker:
         """Process a single BGR camera frame and return the annotated frame."""
         return self._process_frame(frame, backend, now, timestamp_ms)
 
+    def _apply_auto_wb(self, frame: np.ndarray) -> np.ndarray:
+        """Apply fast EMA-smoothed highlight white balance to neutralize DirectShow green tint."""
+        if not self.auto_white_balance or frame is None or frame.size == 0:
+            return frame
+
+        small = cv2.resize(frame, (160, 120), interpolation=cv2.INTER_AREA)
+        lum = small.mean(axis=2)
+        lo = float(np.percentile(lum, 70))
+        hi = min(245.0, float(np.percentile(lum, 97)))
+        if hi > lo:
+            mask = (lum >= lo) & (lum <= hi)
+            if int(mask.sum()) >= 50:
+                means = small[mask].mean(axis=0)
+                if float(means.mean()) >= 30.0:
+                    target = float(means.mean())
+                    raw_gains = np.clip(target / np.maximum(means, 1.0), 0.72, 1.38).astype(np.float32)
+                    if np.allclose(self._wb_gains, 1.0):
+                        self._wb_gains = raw_gains
+                    else:
+                        self._wb_gains = 0.15 * raw_gains + 0.85 * self._wb_gains
+
+        lut = np.clip(self._wb_lut_ramp * self._wb_gains[None, :], 0, 255).astype(np.uint8)
+        return cv2.LUT(frame, lut.reshape(1, 256, 3))
+
     def _process_frame(
         self,
         frame: np.ndarray,
@@ -1412,6 +1442,7 @@ class VisionTracker:
         now: float,
         timestamp_ms: int,
     ) -> np.ndarray:
+        frame = self._apply_auto_wb(frame)
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         tip = backend.detect_index_tip(rgb, timestamp_ms)
 
