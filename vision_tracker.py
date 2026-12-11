@@ -33,10 +33,115 @@ SPREAD_CORNER_PROMPTS = [
 ]
 SPINE_MIN_X = 0.485
 SPINE_MAX_X = 0.515
+SPINE_ENTER_MIN_X = 0.488
+SPINE_ENTER_MAX_X = 0.512
+SPINE_EXIT_MIN_X = 0.480
+SPINE_EXIT_MAX_X = 0.520
+DEFAULT_PAGE_DEADBAND = 0.0025
 PAGE_DST_CORNERS = np.array(
     [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]],
     dtype=np.float32,
 )
+
+
+class OneEuroFilter2D:
+    """Adaptive One-Euro low-pass filter with micro-deadband for 2D page-local coordinates."""
+
+    def __init__(
+        self,
+        min_cutoff: float = 1.2,
+        beta: float = 0.04,
+        d_cutoff: float = 1.0,
+        deadband: float = DEFAULT_PAGE_DEADBAND,
+    ) -> None:
+        self.min_cutoff = max(0.05, float(min_cutoff))
+        self.beta = max(0.0, float(beta))
+        self.d_cutoff = max(0.05, float(d_cutoff))
+        self.deadband = max(0.0, float(deadband))
+        self._t_prev: float | None = None
+        self._x_prev: float | None = None
+        self._y_prev: float | None = None
+        self._dx_prev: float = 0.0
+        self._dy_prev: float = 0.0
+        self._last_emitted: tuple[float, float] | None = None
+
+    def configure(
+        self,
+        min_cutoff: float | None = None,
+        beta: float | None = None,
+        d_cutoff: float | None = None,
+        deadband: float | None = None,
+    ) -> None:
+        """Update filter cutoff, speed slope, or spatial deadband at runtime."""
+        if min_cutoff is not None:
+            self.min_cutoff = max(0.05, float(min_cutoff))
+        if beta is not None:
+            self.beta = max(0.0, float(beta))
+        if d_cutoff is not None:
+            self.d_cutoff = max(0.05, float(d_cutoff))
+        if deadband is not None:
+            self.deadband = max(0.0, float(deadband))
+
+    def reset(self) -> None:
+        """Reset filter state and spatial deadband anchor."""
+        self._t_prev = None
+        self._x_prev = None
+        self._y_prev = None
+        self._dx_prev = 0.0
+        self._dy_prev = 0.0
+        self._last_emitted = None
+
+    @staticmethod
+    def _smoothing_factor(cutoff: float, dt: float) -> float:
+        r = 2.0 * math.pi * max(1e-6, cutoff) * dt
+        return r / (r + 1.0)
+
+    @staticmethod
+    def _exp_smooth(alpha: float, x: float, prev: float) -> float:
+        return alpha * x + (1.0 - alpha) * prev
+
+    def filter(self, x: float, y: float, timestamp: float) -> tuple[float, float]:
+        """Filter (x, y) at monotonic timestamp and suppress micro-jitter within deadband."""
+        fx_in = float(x)
+        fy_in = float(y)
+        t = float(timestamp)
+
+        if self._t_prev is None or self._x_prev is None or self._y_prev is None:
+            self._t_prev = t
+            self._x_prev = fx_in
+            self._y_prev = fy_in
+            self._dx_prev = 0.0
+            self._dy_prev = 0.0
+            self._last_emitted = (fx_in, fy_in)
+            return fx_in, fy_in
+
+        dt = max(1e-4, t - self._t_prev)
+        self._t_prev = t
+
+        a_d = self._smoothing_factor(self.d_cutoff, dt)
+        dx = (fx_in - self._x_prev) / dt
+        dy = (fy_in - self._y_prev) / dt
+        dx_hat = self._exp_smooth(a_d, dx, self._dx_prev)
+        dy_hat = self._exp_smooth(a_d, dy, self._dy_prev)
+        self._dx_prev = dx_hat
+        self._dy_prev = dy_hat
+
+        cutoff_x = self.min_cutoff + self.beta * abs(dx_hat)
+        cutoff_y = self.min_cutoff + self.beta * abs(dy_hat)
+        ax = self._smoothing_factor(cutoff_x, dt)
+        ay = self._smoothing_factor(cutoff_y, dt)
+
+        x_hat = self._exp_smooth(ax, fx_in, self._x_prev)
+        y_hat = self._exp_smooth(ay, fy_in, self._y_prev)
+        self._x_prev = x_hat
+        self._y_prev = y_hat
+
+        if self._last_emitted is not None and self.deadband > 0.0:
+            if math.hypot(x_hat - self._last_emitted[0], y_hat - self._last_emitted[1]) < self.deadband:
+                return self._last_emitted
+
+        self._last_emitted = (x_hat, y_hat)
+        return x_hat, y_hat
 
 
 class VisionTrackerError(RuntimeError):
@@ -355,6 +460,7 @@ class PageCalibrator:
         self.inv_homography: np.ndarray | None = None
         self.y_offset: float = float(default_y_offset)
         self.spread_mode: bool = bool(default_spread_mode)
+        self._last_spread_side: str | None = None
         self.calibrating: bool = False
         self.pending_corners: list[list[float]] = []
         self.load()
@@ -504,19 +610,35 @@ class PageCalibrator:
         mapped = cv2.perspectiveTransform(pts, matrix)[0][0]
         return float(mapped[0]), float(mapped[1])
 
+    def reset_spread_state(self) -> None:
+        """Clear cached spine hysteresis side state."""
+        with self._lock:
+            self._last_spread_side = None
+
     @staticmethod
     def resolve_spread_point(
         mapped_x: float,
         mapped_y: float,
+        prev_side: str | None = None,
     ) -> tuple[str | None, float | None, float]:
-        """Split normalized spread coords into ('right'|'left'|'spine'|None, local_x, local_y)."""
+        """Split normalized spread coords into ('right'|'left'|'spine'|None, local_x, local_y) with spine hysteresis."""
         mx = float(mapped_x)
         my = float(mapped_y)
         if mx < 0.0 or mx > 1.0:
             return None, None, my
-        if SPINE_MIN_X <= mx <= SPINE_MAX_X:
+
+        if prev_side == "spine":
+            if mx < SPINE_EXIT_MIN_X:
+                local_x = min(1.0, max(0.0, mx * 2.0))
+                return "left", local_x, my
+            if mx > SPINE_EXIT_MAX_X:
+                local_x = min(1.0, max(0.0, (mx - 0.50) * 2.0))
+                return "right", local_x, my
             return "spine", None, my
-        if mx > SPINE_MAX_X:
+
+        if SPINE_ENTER_MIN_X <= mx <= SPINE_ENTER_MAX_X:
+            return "spine", None, my
+        if mx > SPINE_ENTER_MAX_X:
             local_x = min(1.0, max(0.0, (mx - 0.50) * 2.0))
             return "right", local_x, my
         local_x = min(1.0, max(0.0, mx * 2.0))
@@ -527,18 +649,26 @@ class PageCalibrator:
         cam_x: float,
         cam_y: float,
         apply_y_offset: bool = True,
+        prev_side: str | None = None,
     ) -> tuple[str | None, float | None, float]:
-        """Map normalized camera (x, y) to (side, local_x, target_y) respecting spread_mode."""
+        """Map normalized camera (x, y) to (side, local_x, target_y) respecting spread_mode and spine hysteresis."""
         mapped_x, mapped_y = self.camera_to_page(cam_x, cam_y)
         with self._lock:
             spread = self.spread_mode
             offset = self.y_offset if apply_y_offset else 0.0
+            prior_side = self._last_spread_side if prev_side is None else prev_side
 
         if not spread:
+            with self._lock:
+                self._last_spread_side = None
             local_x = float(mapped_x) if (0.0 <= mapped_x <= 1.0) else None
             return None, local_x, float(mapped_y) - offset
 
-        side, local_x, local_y = self.resolve_spread_point(mapped_x, mapped_y)
+        side, local_x, local_y = self.resolve_spread_point(
+            mapped_x, mapped_y, prev_side=prior_side
+        )
+        with self._lock:
+            self._last_spread_side = side
         return side, local_x, local_y - offset
 
     @staticmethod
@@ -1289,6 +1419,10 @@ class VisionTracker:
         leave_pause_seconds: float = 0.4,
         word_cooldown: float = 1.5,
         ema_alpha: float = 0.35,
+        min_cutoff: float = 1.2,
+        beta: float = 0.04,
+        d_cutoff: float = 1.0,
+        deadband: float = DEFAULT_PAGE_DEADBAND,
         y_offset: float | None = None,
         live_border_enabled: bool = False,
         auto_white_balance: bool = True,
@@ -1325,6 +1459,14 @@ class VisionTracker:
             self.calibrator.set_y_offset(y_offset, persist=False)
         self.y_offset = self.calibrator.y_offset
         self._ema_xy: tuple[float, float] | None = None
+        self._page_filter = OneEuroFilter2D(
+            min_cutoff=min_cutoff,
+            beta=beta,
+            d_cutoff=d_cutoff,
+            deadband=deadband,
+        )
+        self._last_filter_side: str | None = None
+        self._last_spread_side: str | None = None
         self.gestures = GestureDetector(
             dwell_seconds=dwell_seconds,
             double_tap_window=double_tap_window,
@@ -1387,6 +1529,22 @@ class VisionTracker:
         with self._lock:
             self.ema_alpha = min(1.0, max(0.05, float(alpha)))
 
+    def set_smoothing(
+        self,
+        min_cutoff: float | None = None,
+        beta: float | None = None,
+        d_cutoff: float | None = None,
+        deadband: float | None = None,
+    ) -> None:
+        """Update the page-local One-Euro filter and micro-deadband parameters at runtime."""
+        with self._lock:
+            self._page_filter.configure(
+                min_cutoff=min_cutoff,
+                beta=beta,
+                d_cutoff=d_cutoff,
+                deadband=deadband,
+            )
+
     def set_y_offset(self, offset: float, persist: bool = True) -> float:
         """Update the upward vertical pointer offset (subtracted from mapped_y) at runtime."""
         updated = self.calibrator.set_y_offset(offset, persist=persist)
@@ -1397,8 +1555,12 @@ class VisionTracker:
     def set_spread_mode(self, enabled: bool, persist: bool = True) -> bool:
         """Enable or disable two-page spread routing at runtime."""
         updated = self.calibrator.set_spread_mode(enabled, persist=persist)
+        self.calibrator.reset_spread_state()
         with self._lock:
             self._state["spread_mode"] = updated
+            self._page_filter.reset()
+            self._last_filter_side = None
+            self._last_spread_side = None
         self.gestures.reset()
         return updated
 
@@ -1455,6 +1617,10 @@ class VisionTracker:
             self.layout = new_right
             self._state["right_page"] = new_right.page
             self._state["left_page"] = new_left.page if new_left is not None else None
+            self._page_filter.reset()
+            self._last_filter_side = None
+            self._last_spread_side = None
+        self.calibrator.reset_spread_state()
         self.gestures.reset()
 
     def load_page(
@@ -1491,6 +1657,10 @@ class VisionTracker:
             self.layout = new_right
             self._state["right_page"] = new_right.page
             self._state["left_page"] = new_left.page if new_left is not None else None
+            self._page_filter.reset()
+            self._last_filter_side = None
+            self._last_spread_side = None
+        self.calibrator.reset_spread_state()
         self.gestures.reset()
         return new_right, new_left
 
@@ -1696,31 +1866,65 @@ class VisionTracker:
         spread_mode = self.calibrator.spread_mode
 
         if tip is None:
+            self.calibrator.reset_spread_state()
             with self._lock:
                 self._ema_xy = None
+                self._page_filter.reset()
+                self._last_filter_side = None
+                self._last_spread_side = None
         else:
             cam_xy = self._smooth_xy(tip[0], tip[1])
             raw_y = float(tip[1])
             mapped_x, mapped_y = self.calibrator.camera_to_page(cam_xy[0], cam_xy[1])
             with self._lock:
                 y_offset = self.y_offset
+                prev_spread_side = self._last_spread_side
             if spread_mode:
-                active_side, local_x, local_y = self.calibrator.resolve_spread_point(mapped_x, mapped_y)
-                target_y = local_y - y_offset
-                spread_xy = (mapped_x, target_y)
-                if local_x is not None:
+                active_side, local_x, local_y = self.calibrator.resolve_spread_point(
+                    mapped_x, mapped_y, prev_side=prev_spread_side
+                )
+                with self._lock:
+                    self._last_spread_side = active_side
+                    if active_side in ("right", "left") and local_x is not None:
+                        if self._last_filter_side != active_side:
+                            self._page_filter.reset()
+                            self._last_filter_side = active_side
+                        filt_x, filt_y = self._page_filter.filter(local_x, local_y, now)
+                        filt_x = min(1.0, max(0.0, filt_x))
+                    else:
+                        self._page_filter.reset()
+                        self._last_filter_side = None
+                        filt_x, filt_y = None, local_y
+
+                if filt_x is not None:
+                    target_y = filt_y - y_offset
+                    spread_x = (filt_x * 0.5 + 0.5) if active_side == "right" else (filt_x * 0.5)
+                    spread_xy = (spread_x, target_y)
                     active_page_num, verse_key, word_index = self.resolve_point(
-                        active_side, local_x, target_y
+                        active_side, filt_x, target_y
                     )
-                    page_xy = (local_x, target_y) if active_page_num is not None else None
+                    page_xy = (filt_x, target_y) if active_page_num is not None else None
                 else:
+                    target_y = local_y - y_offset
+                    spread_xy = (mapped_x, target_y)
                     page_xy = None
             else:
-                target_y = mapped_y - y_offset
-                spread_xy = (mapped_x, target_y)
-                page_xy = (mapped_x, target_y)
+                with self._lock:
+                    self._last_spread_side = None
+                    if 0.0 <= mapped_x <= 1.0:
+                        if self._last_filter_side != "single":
+                            self._page_filter.reset()
+                            self._last_filter_side = "single"
+                        filt_x, filt_y = self._page_filter.filter(mapped_x, mapped_y, now)
+                    else:
+                        self._page_filter.reset()
+                        self._last_filter_side = None
+                        filt_x, filt_y = mapped_x, mapped_y
+                target_y = filt_y - y_offset
+                spread_xy = (filt_x, target_y)
+                page_xy = (filt_x, target_y)
                 active_page_num, verse_key, word_index = self.resolve_point(
-                    None, mapped_x, target_y
+                    None, filt_x, target_y
                 )
 
         if self.mapper.active or self.calibrator.calibrating:
