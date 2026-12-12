@@ -807,17 +807,9 @@
               <i data-lucide="crosshair" style="width: 16px; height: 16px;"></i>
               <span>Recalibrate Corners</span>
             </button>
-            <button class="btn" id="btnLiveBorder" type="button">
-              <i data-lucide="scan-line" style="width: 16px; height: 16px;"></i>
-              <span>Toggle Live Border</span>
-            </button>
             <button class="btn" id="btnAutoPageDetect" type="button" aria-pressed="true">
               <i data-lucide="eye" style="width: 16px; height: 16px;"></i>
               <span>Auto-Detect Page</span>
-            </button>
-            <button class="btn" id="btnCaptureBorder" type="button">
-              <i data-lucide="focus" style="width: 16px; height: 16px;"></i>
-              <span>Snap Auto-Detected Border</span>
             </button>
           </div>
 
@@ -939,9 +931,7 @@
       btnReplay: document.getElementById("btnReplay"),
       btnStop: document.getElementById("btnStop"),
       btnRecalibrate: document.getElementById("btnRecalibrate"),
-      btnLiveBorder: document.getElementById("btnLiveBorder"),
       btnAutoPageDetect: document.getElementById("btnAutoPageDetect"),
-      btnCaptureBorder: document.getElementById("btnCaptureBorder"),
       dwellSlider: document.getElementById("dwellSlider"),
       dwellValue: document.getElementById("dwellValue"),
       yOffsetSlider: document.getElementById("yOffsetSlider"),
@@ -1000,400 +990,392 @@
       return data;
     }
 
-      function buildVerseElement(verse) {
-        const vSpan = document.createElement("span");
-        vSpan.className = "verse-block";
-        vSpan.dataset.verseKey = verse.verse_key;
+    function buildVerseElement(verse) {
+      const vSpan = document.createElement("span");
+      vSpan.className = "verse-block";
+      vSpan.dataset.verseKey = verse.verse_key;
 
-        const words = Array.isArray(verse.words) ? verse.words : [];
-        if (words.length > 0) {
-          words.forEach((w) => {
-            const wSpan = document.createElement("span");
-            wSpan.className = "word-token";
-            wSpan.dataset.verseKey = verse.verse_key;
-            wSpan.dataset.wordIndex = String(w.word_index);
-            wSpan.textContent = formatUthmaniText(w.text_uthmani);
-            vSpan.appendChild(wSpan);
-            vSpan.appendChild(document.createTextNode(" "));
-          });
-        } else {
-          vSpan.appendChild(document.createTextNode(formatUthmaniText(verse.text_uthmani)));
-        }
-
-        const marker = document.createElement("span");
-        marker.className = "ayah-marker";
-        marker.textContent = `﴿${toArabicDigits(verse.verse_number)}﴾`;
-        vSpan.appendChild(marker);
-        vSpan.appendChild(document.createTextNode(" "));
-        return vSpan;
-      }
-
-      function createPageDivider(pageNum) {
-        const div = document.createElement("div");
-        div.className = "page-divider";
-        const label = document.createElement("span");
-        label.textContent = `Page ${pageNum}`;
-        div.appendChild(label);
-        return div;
-      }
-
-      function renderMushafVerses(verses, state) {
-        clientState.verses = Array.isArray(verses) ? verses : [];
-        const spreadMode = Boolean(state.spread_mode);
-        const rightPage = state.right_page || state.page_number || 1;
-        const leftPage = state.left_page;
-
-        if (spreadMode && leftPage != null) {
-          ui.pageTitle.textContent = `Spread: Pages ${rightPage} – ${leftPage}`;
-        } else {
-          ui.pageTitle.textContent = `Page ${rightPage} — ${state.page_name || "Mushaf"}`;
-        }
-        ui.verseCountLabel.textContent = `${clientState.verses.length} verses`;
-
-        const frag = document.createDocumentFragment();
-        if (clientState.verses.length === 0) {
-          ui.mushafText.textContent = "No verses loaded for this page.";
-          return;
-        }
-
-          if (spreadMode && leftPage != null) {
-            const rightVerses = clientState.verses.filter(
-              (v) => (v.page_number == null ? rightPage : Number(v.page_number)) === Number(rightPage)
-            );
-            const leftVerses = clientState.verses.filter(
-              (v) => Number(v.page_number) === Number(leftPage)
-            );
-
-            frag.appendChild(createPageDivider(rightPage));
-            rightVerses.forEach((verse) => frag.appendChild(buildVerseElement(verse)));
-
-            frag.appendChild(createPageDivider(leftPage));
-            leftVerses.forEach((verse) => frag.appendChild(buildVerseElement(verse)));
-          } else {
-            clientState.verses.forEach((verse) => frag.appendChild(buildVerseElement(verse)));
-          }
-
-        ui.mushafText.innerHTML = "";
-        ui.mushafText.appendChild(frag);
-      }
-
-      function populateSelectors(state) {
-        if (Array.isArray(state.reciters) && ui.reciterSelect.options.length === 0) {
-          state.reciters.forEach((r) => {
-            const opt = document.createElement("option");
-            opt.value = String(r.id);
-            opt.textContent = `${r.name} (${r.style || "Murattal"})`;
-            ui.reciterSelect.appendChild(opt);
-          });
-        }
-        if (state.reciter_id != null && document.activeElement !== ui.reciterSelect) {
-          ui.reciterSelect.value = String(state.reciter_id);
-        }
-      }
-
-      function updateWordHighlights(state) {
-        const displayVk = state.display_verse_key || state.verse_key || null;
-        const activeVk = state.verse_key || null;
-        const activeWi = state.word_index != null ? String(state.word_index) : null;
-        const hoverVk = state.hover_verse_key || null;
-        const hoverWi = state.hover_word_index != null ? String(state.hover_word_index) : null;
-
-        ui.mushafText.querySelectorAll(".verse-block").forEach((el) => {
-          const isCurrent = el.dataset.verseKey === displayVk;
-          el.classList.toggle("is-active-verse", isCurrent);
+      const words = Array.isArray(verse.words) ? verse.words : [];
+      if (words.length > 0) {
+        words.forEach((w) => {
+          const wSpan = document.createElement("span");
+          wSpan.className = "word-token";
+          wSpan.dataset.verseKey = verse.verse_key;
+          wSpan.dataset.wordIndex = String(w.word_index);
+          wSpan.textContent = formatUthmaniText(w.text_uthmani);
+          vSpan.appendChild(wSpan);
+          vSpan.appendChild(document.createTextNode(" "));
         });
-
-        ui.mushafText.querySelectorAll(".word-token").forEach((el) => {
-          const vk = el.dataset.verseKey;
-          const wi = el.dataset.wordIndex;
-          const isPrimary = activeVk !== null && activeWi !== null && vk === activeVk && wi === activeWi;
-          const isSecondaryHover =
-            !isPrimary &&
-            hoverVk !== null &&
-            hoverWi !== null &&
-            vk === hoverVk &&
-            wi === hoverWi;
-          el.classList.toggle("is-active-word", isPrimary);
-          el.classList.toggle("is-hover-secondary", isSecondaryHover);
-        });
-
-        if (displayVk && displayVk !== clientState.lastScrolledVerseKey) {
-          const targetEl = ui.mushafText.querySelector(
-            `.verse-block[data-verse-key="${CSS.escape(displayVk)}"]`
-          );
-          if (targetEl) {
-            targetEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
-            clientState.lastScrolledVerseKey = displayVk;
-          }
-        }
+      } else {
+        vSpan.appendChild(document.createTextNode(formatUthmaniText(verse.text_uthmani)));
       }
 
-      function updateTranslationCard(state) {
-        const displayVk = state.display_verse_key || state.verse_key;
-        const tid = String(state.translation_id || 20);
-        const tMeta = (state.translations || []).find((t) => String(t.id) === tid);
+      const marker = document.createElement("span");
+      marker.className = "ayah-marker";
+      marker.textContent = `﴿${toArabicDigits(verse.verse_number)}﴾`;
+      vSpan.appendChild(marker);
+      vSpan.appendChild(document.createTextNode(" "));
+      return vSpan;
+    }
 
-        ui.translationVerseKey.textContent = displayVk ? `Verse ${displayVk}` : "Verse —";
-        ui.translatorName.textContent = tMeta ? tMeta.name : "Saheeh International";
+    function createPageDivider(pageNum) {
+      const div = document.createElement("div");
+      div.className = "page-divider";
+      const label = document.createElement("span");
+      label.textContent = `Page ${pageNum}`;
+      div.appendChild(label);
+      return div;
+    }
 
-        let text = state.active_translation || "";
-        if (!text && displayVk) {
-          const verse = clientState.verses.find((v) => v.verse_key === displayVk);
-          if (verse && verse.translations) {
-            text = verse.translations[tid] || "";
-          }
-        }
-        ui.translationBody.textContent =
-          text || "Translation unavailable offline — connect to Quran Foundation API to load.";
+    function renderMushafVerses(verses, state) {
+      clientState.verses = Array.isArray(verses) ? verses : [];
+      const spreadMode = Boolean(state.spread_mode);
+      const rightPage = state.right_page || state.page_number || 1;
+      const leftPage = state.left_page;
 
-        ui.translationBtns.forEach((btn) => {
-          btn.classList.toggle("active", btn.dataset.translation === tid);
+      if (spreadMode && leftPage != null) {
+        ui.pageTitle.textContent = `Spread: Pages ${rightPage} – ${leftPage}`;
+      } else {
+        ui.pageTitle.textContent = `Page ${rightPage} — ${state.page_name || "Mushaf"}`;
+      }
+      ui.verseCountLabel.textContent = `${clientState.verses.length} verses`;
+
+      const frag = document.createDocumentFragment();
+      if (clientState.verses.length === 0) {
+        ui.mushafText.textContent = "No verses loaded for this page.";
+        return;
+      }
+
+      if (spreadMode && leftPage != null) {
+        const rightVerses = clientState.verses.filter(
+          (v) => (v.page_number == null ? rightPage : Number(v.page_number)) === Number(rightPage)
+        );
+        const leftVerses = clientState.verses.filter(
+          (v) => Number(v.page_number) === Number(leftPage)
+        );
+
+        frag.appendChild(createPageDivider(rightPage));
+        rightVerses.forEach((verse) => frag.appendChild(buildVerseElement(verse)));
+
+        frag.appendChild(createPageDivider(leftPage));
+        leftVerses.forEach((verse) => frag.appendChild(buildVerseElement(verse)));
+      } else {
+        clientState.verses.forEach((verse) => frag.appendChild(buildVerseElement(verse)));
+      }
+
+      ui.mushafText.innerHTML = "";
+      ui.mushafText.appendChild(frag);
+    }
+
+    function populateSelectors(state) {
+      if (Array.isArray(state.reciters) && ui.reciterSelect.options.length === 0) {
+        state.reciters.forEach((r) => {
+          const opt = document.createElement("option");
+          opt.value = String(r.id);
+          opt.textContent = `${r.name} (${r.style || "Murattal"})`;
+          ui.reciterSelect.appendChild(opt);
         });
       }
+      if (state.reciter_id != null && document.activeElement !== ui.reciterSelect) {
+        ui.reciterSelect.value = String(state.reciter_id);
+      }
+    }
 
-      function applyState(state) {
-        if (!state) return;
-        clientState.latestPayload = state;
-        populateSelectors(state);
+    function updateWordHighlights(state) {
+      const displayVk = state.display_verse_key || state.verse_key || null;
+      const activeVk = state.verse_key || null;
+      const activeWi = state.word_index != null ? String(state.word_index) : null;
+      const hoverVk = state.hover_verse_key || null;
+      const hoverWi = state.hover_word_index != null ? String(state.hover_word_index) : null;
 
-        if (Array.isArray(state.verses) && state.page_version !== clientState.renderedPageVersion) {
-          clientState.renderedPageVersion = state.page_version;
-          clientState.lastScrolledVerseKey = null;
-          renderMushafVerses(state.verses, state);
+      ui.mushafText.querySelectorAll(".verse-block").forEach((el) => {
+        const isCurrent = el.dataset.verseKey === displayVk;
+        el.classList.toggle("is-active-verse", isCurrent);
+      });
+
+      ui.mushafText.querySelectorAll(".word-token").forEach((el) => {
+        const vk = el.dataset.verseKey;
+        const wi = el.dataset.wordIndex;
+        const isPrimary = activeVk !== null && activeWi !== null && vk === activeVk && wi === activeWi;
+        const isSecondaryHover =
+          !isPrimary &&
+          hoverVk !== null &&
+          hoverWi !== null &&
+          vk === hoverVk &&
+          wi === hoverWi;
+        el.classList.toggle("is-active-word", isPrimary);
+        el.classList.toggle("is-hover-secondary", isSecondaryHover);
+      });
+
+      if (displayVk && displayVk !== clientState.lastScrolledVerseKey) {
+        const targetEl = ui.mushafText.querySelector(
+          `.verse-block[data-verse-key="${CSS.escape(displayVk)}"]`
+        );
+        if (targetEl) {
+          targetEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          clientState.lastScrolledVerseKey = displayVk;
         }
+      }
+    }
 
-        const spreadMode = Boolean(state.spread_mode);
-        const rightPage = state.right_page || state.page_number || 1;
-        const leftPage = state.left_page;
+    function updateTranslationCard(state) {
+      const displayVk = state.display_verse_key || state.verse_key;
+      const tid = String(state.translation_id || 20);
+      const tMeta = (state.translations || []).find((t) => String(t.id) === tid);
 
-        ui.btnSpreadToggle.classList.toggle("active", spreadMode);
-        ui.btnSpreadToggle.setAttribute("aria-pressed", spreadMode ? "true" : "false");
-        if (spreadMode && leftPage != null) {
-          ui.spreadLabel.textContent = `Spread: Pages ${rightPage} – ${leftPage}`;
-          ui.spreadLabel.style.display = "inline-flex";
-        } else {
-          ui.spreadLabel.textContent = `Page ${rightPage}`;
-          ui.spreadLabel.style.display = "none";
+      ui.translationVerseKey.textContent = displayVk ? `Verse ${displayVk}` : "Verse —";
+      ui.translatorName.textContent = tMeta ? tMeta.name : "Saheeh International";
+
+      let text = state.active_translation || "";
+      if (!text && displayVk) {
+        const verse = clientState.verses.find((v) => v.verse_key === displayVk);
+        if (verse && verse.translations) {
+          text = verse.translations[tid] || "";
         }
+      }
+      ui.translationBody.textContent =
+        text || "Translation unavailable offline — connect to Quran Foundation API to load.";
 
-        if (!clientState.editingPage && document.activeElement !== ui.pageInput) {
-          ui.pageInput.value = String(rightPage);
-        }
+      ui.translationBtns.forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.translation === tid);
+      });
+    }
 
-        // Playback badge
-        const pb = state.playback_state || "IDLE";
-        ui.playbackBadge.className = `status-badge status-${pb}`;
-        ui.playbackBadge.textContent = pb.replace("_", " ");
+    function applyState(state) {
+      if (!state) return;
+      clientState.latestPayload = state;
+      populateSelectors(state);
 
-        // Telemetry
-        ui.telVerse.textContent = state.verse_key || "—";
-        ui.telWord.textContent = state.word_index != null ? `#${state.word_index}` : "—";
-        if (state.hand_detected) {
-          const pct = Math.round((state.dwell_progress || 0) * 100);
-          if (spreadMode && state.active_side === "spine") {
-            ui.telHand.textContent = "Spine (0%)";
-          } else if (spreadMode && (state.active_side === "right" || state.active_side === "left")) {
-            const sideLabel = state.active_side === "right" ? "Right" : "Left";
-            ui.telHand.textContent = `${sideLabel} (${pct}%)`;
-          } else {
-            ui.telHand.textContent = `Active (${pct}%)`;
-          }
-        } else {
-          ui.telHand.textContent = "No hand";
-        }
-
-        // Calibration & live border states
-        const isCalibrating = Boolean(state.calibrating);
-        ui.videoStage.classList.toggle("calibrating", isCalibrating);
-        ui.calibrationBanner.classList.toggle("visible", isCalibrating);
-        if (isCalibrating) {
-          const idx = Math.min(3, Number(state.pending_corners || 0));
-          ui.calibrationPrompt.textContent = spreadMode
-            ? `${SPREAD_CORNER_PROMPTS[idx]} on video`
-            : `Click ${CORNER_NAMES[idx]} corner on video`;
-          ui.calibrationCount.textContent = `${state.pending_corners || 0}/4`;
-          ui.btnRecalibrate.classList.add("btn-active");
-        } else {
-          ui.btnRecalibrate.classList.remove("btn-active");
-        }
-
-        ui.calLabel.textContent = isCalibrating
-          ? `Calibrating (${state.pending_corners || 0}/4)`
-          : state.calibrated
-            ? "Calibrated"
-            : "Uncalibrated";
-
-        const liveBorder = Boolean(state.live_border_enabled);
-        ui.btnLiveBorder.classList.toggle("btn-active", liveBorder);
-
-        const autoDetect = state.auto_page_detect !== false;
-        ui.btnAutoPageDetect.classList.toggle("btn-active", autoDetect);
-        ui.btnAutoPageDetect.setAttribute("aria-pressed", autoDetect ? "true" : "false");
-
-        const pdState = state.page_detect_state || "LOCKED";
-        ui.pageDetectBadge.className = `detect-badge detect-${pdState}`;
-        if (!autoDetect && pdState === "LOCKED") {
-          ui.pageDetectBadge.textContent = "Auto Off";
-        } else if (pdState === "TURNING") {
-          ui.pageDetectBadge.textContent = "Page Turn Detected…";
-        } else if (pdState === "SETTLING") {
-          ui.pageDetectBadge.textContent = "Settling…";
-        } else {
-          ui.pageDetectBadge.textContent = "Locked";
-        }
-
-        // Sliders
-        if (!clientState.draggingDwell && state.dwell_threshold != null) {
-          const val = Number(state.dwell_threshold);
-          ui.dwellSlider.value = val.toFixed(2);
-          ui.dwellValue.textContent = `${val.toFixed(2)} s`;
-        }
-        if (!clientState.draggingYOffset && state.y_offset != null) {
-          const val = Number(state.y_offset);
-          ui.yOffsetSlider.value = val.toFixed(3);
-          ui.yOffsetValue.textContent = val.toFixed(3);
-        }
-
-        if (state.camera_error) {
-          ui.statusMessage.textContent = `Camera: ${state.camera_error}`;
-        } else if (state.status_message) {
-          ui.statusMessage.textContent = state.status_message;
-        }
-
-        updateWordHighlights(state);
-        updateTranslationCard(state);
+      if (Array.isArray(state.verses) && state.page_version !== clientState.renderedPageVersion) {
+        clientState.renderedPageVersion = state.page_version;
+        clientState.lastScrolledVerseKey = null;
+        renderMushafVerses(state.verses, state);
       }
 
-      // Event bindings
-      ui.btnReplay.addEventListener("click", () => apiPost("/api/action", { action: "replay" }).then(applyState).catch(() => { }));
-      ui.btnStop.addEventListener("click", () => apiPost("/api/action", { action: "stop" }).then(applyState).catch(() => { }));
-      ui.btnRecalibrate.addEventListener("click", () => apiPost("/api/action", { action: "recalibrate" }).then(applyState).catch(() => { }));
-      ui.btnCaptureBorder.addEventListener("click", () => apiPost("/api/action", { action: "capture_border" }).then(applyState).catch(() => { }));
-      ui.btnLiveBorder.addEventListener("click", () => {
-        const next = !(clientState.latestPayload && clientState.latestPayload.live_border_enabled);
-        apiPost("/api/settings", { live_border: next }).then(applyState).catch(() => { });
-      });
-      ui.btnAutoPageDetect.addEventListener("click", () => {
-        const current = !(clientState.latestPayload && clientState.latestPayload.auto_page_detect === false);
-        apiPost("/api/settings", { auto_page_detect: !current }).then(applyState).catch(() => { });
-      });
+      const spreadMode = Boolean(state.spread_mode);
+      const rightPage = state.right_page || state.page_number || 1;
+      const leftPage = state.left_page;
 
-      ui.videoFeed.addEventListener("click", (evt) => {
-        if (!clientState.latestPayload || !clientState.latestPayload.calibrating) return;
-        const rect = ui.videoFeed.getBoundingClientRect();
-        if (rect.width <= 0 || rect.height <= 0) return;
-        const x = Math.max(0, Math.min(1, (evt.clientX - rect.left) / rect.width));
-        const y = Math.max(0, Math.min(1, (evt.clientY - rect.top) / rect.height));
-        apiPost("/api/calibrate_corner", { x, y }).then(applyState).catch(() => { });
-      });
+      ui.btnSpreadToggle.classList.toggle("active", spreadMode);
+      ui.btnSpreadToggle.setAttribute("aria-pressed", spreadMode ? "true" : "false");
+      if (spreadMode && leftPage != null) {
+        ui.spreadLabel.textContent = `Spread: Pages ${rightPage} – ${leftPage}`;
+        ui.spreadLabel.style.display = "inline-flex";
+      } else {
+        ui.spreadLabel.textContent = `Page ${rightPage}`;
+        ui.spreadLabel.style.display = "none";
+      }
+
+      if (!clientState.editingPage && document.activeElement !== ui.pageInput) {
+        ui.pageInput.value = String(rightPage);
+      }
+
+      // Playback badge
+      const pb = state.playback_state || "IDLE";
+      ui.playbackBadge.className = `status-badge status-${pb}`;
+      ui.playbackBadge.textContent = pb.replace("_", " ");
+
+      // Telemetry
+      ui.telVerse.textContent = state.verse_key || "—";
+      ui.telWord.textContent = state.word_index != null ? `#${state.word_index}` : "—";
+      if (state.hand_detected) {
+        const pct = Math.round((state.dwell_progress || 0) * 100);
+        if (spreadMode && state.active_side === "spine") {
+          ui.telHand.textContent = "Spine (0%)";
+        } else if (spreadMode && (state.active_side === "right" || state.active_side === "left")) {
+          const sideLabel = state.active_side === "right" ? "Right" : "Left";
+          ui.telHand.textContent = `${sideLabel} (${pct}%)`;
+        } else {
+          ui.telHand.textContent = `Active (${pct}%)`;
+        }
+      } else {
+        ui.telHand.textContent = "No hand";
+      }
+
+      // Calibration & live border states
+      const isCalibrating = Boolean(state.calibrating);
+      ui.videoStage.classList.toggle("calibrating", isCalibrating);
+      ui.calibrationBanner.classList.toggle("visible", isCalibrating);
+      if (isCalibrating) {
+        const idx = Math.min(3, Number(state.pending_corners || 0));
+        ui.calibrationPrompt.textContent = spreadMode
+          ? `${SPREAD_CORNER_PROMPTS[idx]} on video`
+          : `Click ${CORNER_NAMES[idx]} corner on video`;
+        ui.calibrationCount.textContent = `${state.pending_corners || 0}/4`;
+        ui.btnRecalibrate.classList.add("btn-active");
+      } else {
+        ui.btnRecalibrate.classList.remove("btn-active");
+      }
+
+      ui.calLabel.textContent = isCalibrating
+        ? `Calibrating (${state.pending_corners || 0}/4)`
+        : state.calibrated
+          ? "Calibrated"
+          : "Uncalibrated";
+
+      const autoDetect = state.auto_page_detect !== false;
+      ui.btnAutoPageDetect.classList.toggle("btn-active", autoDetect);
+      ui.btnAutoPageDetect.setAttribute("aria-pressed", autoDetect ? "true" : "false");
+
+      const pdState = state.page_detect_state || "LOCKED";
+      ui.pageDetectBadge.className = `detect-badge detect-${pdState}`;
+      if (!autoDetect && pdState === "LOCKED") {
+        ui.pageDetectBadge.textContent = "Auto Off";
+      } else if (pdState === "TURNING") {
+        ui.pageDetectBadge.textContent = "Page Turn Detected…";
+      } else if (pdState === "SETTLING") {
+        ui.pageDetectBadge.textContent = "Settling…";
+      } else {
+        ui.pageDetectBadge.textContent = "Locked";
+      }
 
       // Sliders
-      ui.dwellSlider.addEventListener("pointerdown", () => { clientState.draggingDwell = true; });
-      ui.dwellSlider.addEventListener("pointercancel", () => { clientState.draggingDwell = false; });
-      ui.dwellSlider.addEventListener("input", () => {
-        ui.dwellValue.textContent = `${Number(ui.dwellSlider.value).toFixed(2)} s`;
-      });
-      ui.dwellSlider.addEventListener("change", () => {
-        clientState.draggingDwell = false;
-        apiPost("/api/settings", { dwell_threshold: Number(ui.dwellSlider.value) }).then(applyState).catch(() => { });
-      });
-
-      ui.yOffsetSlider.addEventListener("pointerdown", () => { clientState.draggingYOffset = true; });
-      ui.yOffsetSlider.addEventListener("pointercancel", () => { clientState.draggingYOffset = false; });
-      ui.yOffsetSlider.addEventListener("input", () => {
-        ui.yOffsetValue.textContent = Number(ui.yOffsetSlider.value).toFixed(3);
-      });
-      ui.yOffsetSlider.addEventListener("change", () => {
-        clientState.draggingYOffset = false;
-        apiPost("/api/settings", { y_offset: Number(ui.yOffsetSlider.value) }).then(applyState).catch(() => { });
-      });
-      window.addEventListener("pointerup", () => {
-        clientState.draggingDwell = false;
-        clientState.draggingYOffset = false;
-      });
-
-      // Page navigation
-      function switchPage(pageNum) {
-        const clamped = Math.max(1, Math.min(604, Number(pageNum) || 1));
-        ui.pageInput.value = String(clamped);
-        ui.statusMessage.textContent = `Loading Page ${clamped}…`;
-        apiPost("/api/page", { page: clamped }).then(applyState).catch(() => { });
+      if (!clientState.draggingDwell && state.dwell_threshold != null) {
+        const val = Number(state.dwell_threshold);
+        ui.dwellSlider.value = val.toFixed(2);
+        ui.dwellValue.textContent = `${val.toFixed(2)} s`;
+      }
+      if (!clientState.draggingYOffset && state.y_offset != null) {
+        const val = Number(state.y_offset);
+        ui.yOffsetSlider.value = val.toFixed(3);
+        ui.yOffsetValue.textContent = val.toFixed(3);
       }
 
-      function stepPage(direction) {
-        const payload = clientState.latestPayload;
-        const spreadMode = Boolean(payload && payload.spread_mode);
-        const step = spreadMode ? 2 : 1;
-        const base = Number((payload && (spreadMode ? payload.right_page : payload.page_number)) || ui.pageInput.value || 1);
-        switchPage(base + direction * step);
+      if (state.camera_error) {
+        ui.statusMessage.textContent = `Camera: ${state.camera_error}`;
+      } else if (state.status_message) {
+        ui.statusMessage.textContent = state.status_message;
       }
 
-      ui.btnPrevPage.addEventListener("click", () => stepPage(-1));
-      ui.btnNextPage.addEventListener("click", () => stepPage(1));
-      ui.btnSpreadToggle.addEventListener("click", () => {
-        const current = Boolean(clientState.latestPayload && clientState.latestPayload.spread_mode);
-        apiPost("/api/settings", { spread_mode: !current }).then(applyState).catch(() => { });
+      updateWordHighlights(state);
+      updateTranslationCard(state);
+    }
+
+    // Event bindings
+    ui.btnReplay.addEventListener("click", () => apiPost("/api/action", { action: "replay" }).then(applyState).catch(() => { }));
+    ui.btnStop.addEventListener("click", () => apiPost("/api/action", { action: "stop" }).then(applyState).catch(() => { }));
+    ui.btnRecalibrate.addEventListener("click", () => apiPost("/api/action", { action: "recalibrate" }).then(applyState).catch(() => { }));
+    ui.btnAutoPageDetect.addEventListener("click", () => {
+      const current = !(clientState.latestPayload && clientState.latestPayload.auto_page_detect === false);
+      apiPost("/api/settings", { auto_page_detect: !current }).then(applyState).catch(() => { });
+    });
+
+    ui.videoFeed.addEventListener("click", (evt) => {
+      if (!clientState.latestPayload || !clientState.latestPayload.calibrating) return;
+      const rect = ui.videoFeed.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const x = Math.max(0, Math.min(1, (evt.clientX - rect.left) / rect.width));
+      const y = Math.max(0, Math.min(1, (evt.clientY - rect.top) / rect.height));
+      apiPost("/api/calibrate_corner", { x, y }).then(applyState).catch(() => { });
+    });
+
+    // Sliders
+    ui.dwellSlider.addEventListener("pointerdown", () => { clientState.draggingDwell = true; });
+    ui.dwellSlider.addEventListener("pointercancel", () => { clientState.draggingDwell = false; });
+    ui.dwellSlider.addEventListener("input", () => {
+      ui.dwellValue.textContent = `${Number(ui.dwellSlider.value).toFixed(2)} s`;
+    });
+    ui.dwellSlider.addEventListener("change", () => {
+      clientState.draggingDwell = false;
+      apiPost("/api/settings", { dwell_threshold: Number(ui.dwellSlider.value) }).then(applyState).catch(() => { });
+    });
+
+    ui.yOffsetSlider.addEventListener("pointerdown", () => { clientState.draggingYOffset = true; });
+    ui.yOffsetSlider.addEventListener("pointercancel", () => { clientState.draggingYOffset = false; });
+    ui.yOffsetSlider.addEventListener("input", () => {
+      ui.yOffsetValue.textContent = Number(ui.yOffsetSlider.value).toFixed(3);
+    });
+    ui.yOffsetSlider.addEventListener("change", () => {
+      clientState.draggingYOffset = false;
+      apiPost("/api/settings", { y_offset: Number(ui.yOffsetSlider.value) }).then(applyState).catch(() => { });
+    });
+    window.addEventListener("pointerup", () => {
+      clientState.draggingDwell = false;
+      clientState.draggingYOffset = false;
+    });
+
+    // Page navigation
+    function switchPage(pageNum) {
+      const clamped = Math.max(1, Math.min(604, Number(pageNum) || 1));
+      ui.pageInput.value = String(clamped);
+      ui.statusMessage.textContent = `Loading Page ${clamped}…`;
+      apiPost("/api/page", { page: clamped }).then(applyState).catch(() => { });
+    }
+
+    function stepPage(direction) {
+      const payload = clientState.latestPayload;
+      const spreadMode = Boolean(payload && payload.spread_mode);
+      const step = spreadMode ? 2 : 1;
+      const base = Number((payload && (spreadMode ? payload.right_page : payload.page_number)) || ui.pageInput.value || 1);
+      switchPage(base + direction * step);
+    }
+
+    ui.btnPrevPage.addEventListener("click", () => stepPage(-1));
+    ui.btnNextPage.addEventListener("click", () => stepPage(1));
+    ui.btnSpreadToggle.addEventListener("click", () => {
+      const current = Boolean(clientState.latestPayload && clientState.latestPayload.spread_mode);
+      apiPost("/api/settings", { spread_mode: !current }).then(applyState).catch(() => { });
+    });
+    ui.btnGoPage.addEventListener("click", () => switchPage(ui.pageInput.value));
+    ui.pageInput.addEventListener("focus", () => { clientState.editingPage = true; });
+    ui.pageInput.addEventListener("blur", () => { clientState.editingPage = false; });
+    ui.pageInput.addEventListener("keydown", (evt) => {
+      if (evt.key === "Enter") {
+        clientState.editingPage = false;
+        ui.pageInput.blur();
+        switchPage(ui.pageInput.value);
+      }
+    });
+
+    // Reciter dropdown
+    ui.reciterSelect.addEventListener("change", () => {
+      const reciterId = Number(ui.reciterSelect.value);
+      ui.statusMessage.textContent = `Loading reciter ${reciterId}…`;
+      apiPost("/api/reciter", { reciter_id: reciterId }).then(applyState).catch(() => { });
+    });
+
+    // Translation toggle
+    ui.translationBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tid = Number(btn.dataset.translation);
+        apiPost("/api/settings", { translation_id: tid }).then(applyState).catch(() => { });
       });
-      ui.btnGoPage.addEventListener("click", () => switchPage(ui.pageInput.value));
-      ui.pageInput.addEventListener("focus", () => { clientState.editingPage = true; });
-      ui.pageInput.addEventListener("blur", () => { clientState.editingPage = false; });
-      ui.pageInput.addEventListener("keydown", (evt) => {
-        if (evt.key === "Enter") {
-          clientState.editingPage = false;
-          ui.pageInput.blur();
-          switchPage(ui.pageInput.value);
+    });
+
+    // Initial load + real-time SSE stream (~12.5 Hz)
+    function connectSSE() {
+      const es = new EventSource("/events");
+      es.onopen = () => {
+        ui.sseDot.className = "dot live";
+        ui.sseLabel.textContent = "Live Sync (SSE)";
+      };
+      es.onmessage = (evt) => {
+        try {
+          const payload = JSON.parse(evt.data);
+          applyState(payload);
+        } catch (err) {
+          console.error("Failed to parse SSE payload", err);
         }
-      });
+      };
+      es.onerror = () => {
+        ui.sseDot.className = "dot error";
+        ui.sseLabel.textContent = "Reconnecting…";
+        es.close();
+        setTimeout(connectSSE, 1500);
+      };
+    }
 
-      // Reciter dropdown
-      ui.reciterSelect.addEventListener("change", () => {
-        const reciterId = Number(ui.reciterSelect.value);
-        ui.statusMessage.textContent = `Loading reciter ${reciterId}…`;
-        apiPost("/api/reciter", { reciter_id: reciterId }).then(applyState).catch(() => { });
-      });
+    if (window.lucide) {
+      window.lucide.createIcons();
+    }
 
-      // Translation toggle
-      ui.translationBtns.forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const tid = Number(btn.dataset.translation);
-          apiPost("/api/settings", { translation_id: tid }).then(applyState).catch(() => { });
-        });
-      });
-
-      // Initial load + real-time SSE stream (~12.5 Hz)
-      function connectSSE() {
-        const es = new EventSource("/events");
-        es.onopen = () => {
-          ui.sseDot.className = "dot live";
-          ui.sseLabel.textContent = "Live Sync (SSE)";
-        };
-        es.onmessage = (evt) => {
-          try {
-            const payload = JSON.parse(evt.data);
-            applyState(payload);
-          } catch (err) {
-            console.error("Failed to parse SSE payload", err);
-          }
-        };
-        es.onerror = () => {
-          ui.sseDot.className = "dot error";
-          ui.sseLabel.textContent = "Reconnecting…";
-          es.close();
-          setTimeout(connectSSE, 1500);
-        };
-      }
-
-      if (window.lucide) {
-        window.lucide.createIcons();
-      }
-
-      fetch("/api/state")
-        .then((r) => r.json())
-        .then((data) => {
-          applyState(data);
-          connectSSE();
-        })
-        .catch(() => connectSSE());
+    fetch("/api/state")
+      .then((r) => r.json())
+      .then((data) => {
+        applyState(data);
+        connectSSE();
+      })
+      .catch(() => connectSSE());
   </script>
 </body>
 

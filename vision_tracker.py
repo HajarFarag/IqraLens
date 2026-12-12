@@ -1382,58 +1382,6 @@ class PageBoxMapper:
             cv2.putText(canvas, msg, (16, 32), cv2.FONT_HERSHEY_SIMPLEX, 0.58, (0, 215, 255), 2)
 
 
-def _order_quad_corners(pts: np.ndarray) -> np.ndarray:
-    """Order 4 corner points as [Top-Left, Top-Right, Bottom-Right, Bottom-Left]."""
-    rect = np.zeros((4, 2), dtype=np.float32)
-    s = pts.sum(axis=1)
-    rect[0] = pts[np.argmin(s)]
-    rect[2] = pts[np.argmax(s)]
-    diff = np.diff(pts, axis=1)
-    rect[1] = pts[np.argmin(diff)]
-    rect[3] = pts[np.argmax(diff)]
-    return rect
-
-
-def detect_page_border(frame: np.ndarray) -> list[list[float]] | None:
-    """Detect the largest quadrilateral inner/outer Mushaf page border in normalized coords."""
-    if frame is None or frame.size == 0:
-        return None
-    h, w = frame.shape[:2]
-    if h <= 0 or w <= 0:
-        return None
-
-    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-    blurred = cv2.GaussianBlur(gray, (5, 5), 0)
-    edges = cv2.Canny(blurred, 40, 120)
-    kernel = np.ones((3, 3), np.uint8)
-    closed = cv2.morphologyEx(edges, cv2.MORPH_CLOSE, kernel, iterations=2)
-
-    contours, _ = cv2.findContours(closed, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
-    frame_area = float(w * h)
-    best_quad: np.ndarray | None = None
-    best_area = 0.0
-
-    for cnt in sorted(contours, key=cv2.contourArea, reverse=True)[:15]:
-        area = float(cv2.contourArea(cnt))
-        if area < frame_area * 0.10 or area > frame_area * 0.96:
-            continue
-        peri = cv2.arcLength(cnt, True)
-        approx = cv2.approxPolyDP(cnt, 0.02 * peri, True)
-        if len(approx) == 4 and cv2.isContourConvex(approx) and area > best_area:
-            best_area = area
-            best_quad = approx.reshape(4, 2).astype(np.float32)
-
-    if best_quad is None:
-        return None
-
-    ordered = _order_quad_corners(best_quad)
-    return [
-        [round(max(0.0, min(1.0, float(pt[0]) / float(w))), 5),
-         round(max(0.0, min(1.0, float(pt[1]) / float(h))), 5)]
-        for pt in ordered
-    ]
-
-
 class VisionTracker:
     """Captures webcam frames in a background thread and resolves Mushaf finger gestures."""
 
@@ -1458,7 +1406,6 @@ class VisionTracker:
         d_cutoff: float = 1.0,
         deadband: float = DEFAULT_PAGE_DEADBAND,
         y_offset: float | None = None,
-        live_border_enabled: bool = False,
         auto_white_balance: bool = True,
         auto_page_detect: bool = True,
         on_frame: Callable[[np.ndarray, dict[str, Any]], None] | None = None,
@@ -1521,9 +1468,6 @@ class VisionTracker:
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
         self._latest_frame: np.ndarray | None = None
-        self._latest_raw_frame: np.ndarray | None = None
-        self._detected_border_corners: list[list[float]] | None = None
-        self.live_border_enabled: bool = bool(live_border_enabled)
         self._on_frame: Callable[[np.ndarray, dict[str, Any]], None] | None = on_frame
         self._on_page_detected: Callable[[int, int | None], None] | None = on_page_detected
         self.auto_page_detect: bool = bool(auto_page_detect)
@@ -1555,8 +1499,6 @@ class VisionTracker:
             "calibrating": False,
             "pending_corners": 0,
             "mapping": False,
-            "live_border_enabled": self.live_border_enabled,
-            "border_detected": False,
             "auto_page_detect": self.auto_page_detect,
             "page_detect_state": self._detect_state,
         }
@@ -1627,17 +1569,6 @@ class VisionTracker:
         self.gestures.reset()
         return updated
 
-    def set_live_border(self, enabled: bool) -> bool:
-        """Enable or disable live inner-border detection overlay."""
-        with self._lock:
-            self.live_border_enabled = bool(enabled)
-            if not self.live_border_enabled:
-                self._detected_border_corners = None
-            self._state["live_border_enabled"] = self.live_border_enabled
-            if not self.live_border_enabled:
-                self._state["border_detected"] = False
-            return self.live_border_enabled
-
     def set_auto_page_detect(self, enabled: bool) -> bool:
         """Enable or disable automatic page-turn detection."""
         with self._lock:
@@ -1659,24 +1590,6 @@ class VisionTracker:
         """Register or clear a callback invoked with (annotated_bgr, state_dict) per frame."""
         with self._lock:
             self._on_frame = callback
-
-    def capture_border(self) -> bool:
-        """Snap the auto-detected inner border into 4-corner homography calibration."""
-        with self._lock:
-            corners = self._detected_border_corners
-            raw = None if self._latest_raw_frame is None else self._latest_raw_frame.copy()
-        if corners is None and raw is not None:
-            corners = detect_page_border(raw)
-        if corners is None:
-            return False
-        self.calibrator.set_corners(corners)
-        self.gestures.reset()
-        with self._lock:
-            self._state["calibrated"] = self.calibrator.is_calibrated
-            self._state["calibrating"] = self.calibrator.calibrating
-            self._state["pending_corners"] = len(self.calibrator.pending_corners)
-            self._reset_page_detector_locked(clear_history=True)
-        return True
 
     def adjust_y_offset(self, delta: float, persist: bool = True) -> float:
         """Increment or decrement y_offset in real time and save to calibration.json."""
@@ -1937,14 +1850,6 @@ class VisionTracker:
             getattr(backend, "last_hand_landmarks", None) if tip is not None else None
         )
 
-        with self._lock:
-            self._latest_raw_frame = frame
-            live_border = self.live_border_enabled
-
-        detected_corners = detect_page_border(frame) if live_border else None
-        with self._lock:
-            self._detected_border_corners = detected_corners
-
         cam_xy: tuple[float, float] | None = None
         raw_y: float | None = None
         page_xy: tuple[float, float] | None = None
@@ -2053,8 +1958,6 @@ class VisionTracker:
                 "calibrating": self.calibrator.calibrating,
                 "pending_corners": len(self.calibrator.pending_corners),
                 "mapping": self.mapper.active,
-                "live_border_enabled": live_border,
-                "border_detected": detected_corners is not None,
                 "auto_page_detect": self.auto_page_detect,
                 "page_detect_state": detect_state,
             }
@@ -2068,7 +1971,6 @@ class VisionTracker:
             gesture=gesture,
             active_side=active_side,
             active_page_num=active_page_num,
-            detected_corners=detected_corners if live_border else None,
         )
 
     def _warp_book_thumbnail(self, frame: np.ndarray) -> np.ndarray | None:
@@ -2451,7 +2353,6 @@ class VisionTracker:
         gesture: GestureUpdate,
         active_side: str | None = None,
         active_page_num: int | None = None,
-        detected_corners: list[list[float]] | None = None,
     ) -> np.ndarray:
         canvas = frame.copy()
         h, w = canvas.shape[:2]
@@ -2509,24 +2410,6 @@ class VisionTracker:
                 (0, 180, 255),
                 2,
             )
-
-        if detected_corners is not None and not self.calibrator.calibrating and not self.mapper.active:
-            border_pts = np.array(
-                [[int(c[0] * w), int(c[1] * h)] for c in detected_corners],
-                dtype=np.int32,
-            )
-            cv2.polylines(canvas, [border_pts], isClosed=True, color=(255, 80, 220), thickness=2)
-            for idx, (bx, by) in enumerate(border_pts):
-                cv2.circle(canvas, (int(bx), int(by)), 5, (255, 80, 220), -1)
-                cv2.putText(
-                    canvas,
-                    CORNER_LABELS[idx][:2],
-                    (int(bx) + 6, int(by) - 4),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.45,
-                    (255, 80, 220),
-                    1,
-                )
 
         # 2. Active ayah and word bounding boxes (projected into right or left half in spread mode)
         with self._lock:

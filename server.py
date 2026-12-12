@@ -135,7 +135,6 @@ class SharedDashboardState:
 
         self.y_offset: float = 0.06
         self.dwell_threshold: float = 0.5
-        self.live_border_enabled: bool = False
         self.auto_page_detect: bool = True
         self.page_detect_state: str = "LOCKED"
         self.hand_detected: bool = False
@@ -144,7 +143,6 @@ class SharedDashboardState:
         self.calibrated: bool = False
         self.calibrating: bool = False
         self.pending_corners: int = 0
-        self.border_detected: bool = False
         self.camera_error: str | None = None
         self.status_message: str = "Ready"
 
@@ -201,7 +199,6 @@ class IqraLensEngine:
             self.state.left_page = left_page
             self.state.y_offset = float(self.tracker.y_offset)
             self.state.dwell_threshold = float(self.tracker.gestures.dwell_seconds)
-            self.state.live_border_enabled = bool(self.tracker.live_border_enabled)
             self.state.auto_page_detect = bool(self.tracker.auto_page_detect)
             self.state.calibrated = bool(self.tracker.calibrator.is_calibrated)
 
@@ -333,8 +330,6 @@ class IqraLensEngine:
             self.state.calibrated = bool(tracker_state.get("calibrated", False))
             self.state.calibrating = bool(tracker_state.get("calibrating", False))
             self.state.pending_corners = int(tracker_state.get("pending_corners", 0))
-            self.state.live_border_enabled = bool(tracker_state.get("live_border_enabled", False))
-            self.state.border_detected = bool(tracker_state.get("border_detected", False))
             self.state.auto_page_detect = bool(tracker_state.get("auto_page_detect", self.state.auto_page_detect))
             self.state.page_detect_state = str(tracker_state.get("page_detect_state", self.state.page_detect_state))
             self.state.camera_error = getattr(self.tracker, "_last_error", None)
@@ -689,7 +684,6 @@ class IqraLensEngine:
         self,
         dwell_threshold: float | None = None,
         y_offset: float | None = None,
-        live_border: bool | None = None,
         translation_id: int | None = None,
         spread_mode: bool | None = None,
         auto_page_detect: bool | None = None,
@@ -706,11 +700,6 @@ class IqraLensEngine:
             updated_y = self.tracker.set_y_offset(float(y_offset), persist=True)
             with self.state.lock:
                 self.state.y_offset = float(updated_y)
-
-        if live_border is not None:
-            updated_lb = self.tracker.set_live_border(bool(live_border))
-            with self.state.lock:
-                self.state.live_border_enabled = bool(updated_lb)
 
         if auto_page_detect is not None:
             updated_apd = self.tracker.set_auto_page_detect(bool(auto_page_detect))
@@ -743,7 +732,7 @@ class IqraLensEngine:
         return self.get_state_snapshot(include_verses=spread_changed)
 
     def perform_action(self, action: str) -> dict[str, Any]:
-        """Execute quick dashboard action: replay, stop, recalibrate, capture_border."""
+        """Execute quick dashboard action: replay, stop, recalibrate."""
         act = action.strip().lower()
         if act == "replay":
             with self.state.lock:
@@ -812,20 +801,6 @@ class IqraLensEngine:
                 self.state.calibrating = False
                 self.state.pending_corners = 0
                 self.state.status_message = "Calibration cleared"
-
-        elif act == "capture_border":
-            captured = self.tracker.capture_border()
-            with self.state.lock:
-                self.state.calibrated = self.tracker.calibrator.is_calibrated
-                self.state.calibrating = self.tracker.calibrator.calibrating
-                self.state.pending_corners = len(self.tracker.calibrator.pending_corners)
-                self.state.status_message = (
-                    "Captured inner border calibration"
-                    if captured
-                    else "No quadrilateral page border detected in frame"
-                )
-            if not captured:
-                raise ValueError("No quadrilateral page border detected in current camera frame.")
 
         else:
             raise ValueError(f"Unknown action '{action}'.")
@@ -898,7 +873,6 @@ class IqraLensEngine:
                 "translation_id": self.state.translation_id,
                 "y_offset": self.state.y_offset,
                 "dwell_threshold": self.state.dwell_threshold,
-                "live_border_enabled": self.state.live_border_enabled,
                 "auto_page_detect": self.state.auto_page_detect,
                 "page_detect_state": self.state.page_detect_state,
                 "hand_detected": self.state.hand_detected,
@@ -907,7 +881,6 @@ class IqraLensEngine:
                 "calibrated": self.state.calibrated,
                 "calibrating": self.state.calibrating,
                 "pending_corners": self.state.pending_corners,
-                "border_detected": self.state.border_detected,
                 "camera_error": self.state.camera_error,
                 "status_message": self.state.status_message,
                 "reciters": RECITERS,
@@ -946,10 +919,6 @@ class SettingsRequest(BaseModel):
         validation_alias=AliasChoices("dwell_threshold", "dwell_seconds"),
     )
     y_offset: float | None = Field(default=None, ge=0.0, le=0.25)
-    live_border: bool | None = Field(
-        default=None,
-        validation_alias=AliasChoices("live_border", "live_border_enabled"),
-    )
     translation_id: int | None = None
     spread_mode: bool | None = None
     auto_page_detect: bool | None = None
@@ -1085,13 +1054,12 @@ async def set_reciter(req: ReciterRequest) -> dict[str, Any]:
 
 @app.post("/api/settings")
 async def update_settings(req: SettingsRequest) -> dict[str, Any]:
-    """Update dwell_threshold, y_offset, live_border, translation_id, or spread_mode in real time."""
+    """Update dwell_threshold, y_offset, translation_id, spread_mode, or auto_page_detect in real time."""
     try:
         return await asyncio.to_thread(
             engine.update_settings,
             dwell_threshold=req.dwell_threshold,
             y_offset=req.y_offset,
-            live_border=req.live_border,
             translation_id=req.translation_id,
             spread_mode=req.spread_mode,
             auto_page_detect=req.auto_page_detect,
@@ -1102,7 +1070,7 @@ async def update_settings(req: SettingsRequest) -> dict[str, Any]:
 
 @app.post("/api/action")
 async def trigger_action(req: ActionRequest) -> dict[str, Any]:
-    """Trigger replay, stop, recalibrate, or capture_border actions."""
+    """Trigger replay, stop, or recalibrate actions."""
     try:
         return await asyncio.to_thread(engine.perform_action, req.action)
     except ValueError as exc:
