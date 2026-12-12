@@ -136,6 +136,8 @@ class SharedDashboardState:
         self.y_offset: float = 0.06
         self.dwell_threshold: float = 0.5
         self.live_border_enabled: bool = False
+        self.auto_page_detect: bool = True
+        self.page_detect_state: str = "LOCKED"
         self.hand_detected: bool = False
         self.dwell_progress: float = 0.0
         self.latched_verse_key: str | None = None
@@ -168,6 +170,8 @@ class IqraLensEngine:
         self._audio_cache: dict[tuple[int, int], tuple[Path, list[dict[str, Any]]]] = {}
         self._page_cache: dict[int, list[dict[str, Any]]] = {}
         self._chapter_load_lock = threading.Lock()
+        self._page_detect_lock = threading.Lock()
+        self._page_detect_switching = False
         self._started = False
 
         self.player = AudioPlayer(cache_dir=CACHE_DIR)
@@ -178,6 +182,7 @@ class IqraLensEngine:
             calibration_path=CALIBRATION_PATH,
             model_path=MODEL_PATH,
             on_frame=self._on_tracker_frame,
+            on_page_detected=self._on_page_detected,
             is_audio_playing=self.player.is_playing,
             is_ayah_paused=self.player.is_paused,
             is_word_playing=self.player.is_word_playing,
@@ -197,6 +202,7 @@ class IqraLensEngine:
             self.state.y_offset = float(self.tracker.y_offset)
             self.state.dwell_threshold = float(self.tracker.gestures.dwell_seconds)
             self.state.live_border_enabled = bool(self.tracker.live_border_enabled)
+            self.state.auto_page_detect = bool(self.tracker.auto_page_detect)
             self.state.calibrated = bool(self.tracker.calibrator.is_calibrated)
 
     def _get_qf_client(self) -> QuranFoundationClient | None:
@@ -329,6 +335,8 @@ class IqraLensEngine:
             self.state.pending_corners = int(tracker_state.get("pending_corners", 0))
             self.state.live_border_enabled = bool(tracker_state.get("live_border_enabled", False))
             self.state.border_detected = bool(tracker_state.get("border_detected", False))
+            self.state.auto_page_detect = bool(tracker_state.get("auto_page_detect", self.state.auto_page_detect))
+            self.state.page_detect_state = str(tracker_state.get("page_detect_state", self.state.page_detect_state))
             self.state.camera_error = getattr(self.tracker, "_last_error", None)
 
     def _sync_audio_telemetry(self) -> None:
@@ -362,7 +370,39 @@ class IqraLensEngine:
             self.state.calibrated = bool(self.tracker.calibrator.is_calibrated)
             self.state.calibrating = bool(self.tracker.calibrator.calibrating)
             self.state.pending_corners = len(self.tracker.calibrator.pending_corners)
+            self.state.auto_page_detect = bool(tracker_state.get("auto_page_detect", self.state.auto_page_detect))
+            self.state.page_detect_state = str(tracker_state.get("page_detect_state", self.state.page_detect_state))
             self.state.camera_error = getattr(self.tracker, "_last_error", None)
+
+    def _on_page_detected(self, right_page: int, left_page: int | None) -> None:
+        """Handle page-turn increment off the vision thread."""
+        with self.state.lock:
+            cur_right = self.state.right_page
+            cur_left = self.state.left_page
+
+        if (right_page, left_page) == (cur_right, cur_left):
+            return
+
+        with self._page_detect_lock:
+            if self._page_detect_switching:
+                return
+            self._page_detect_switching = True
+
+        def _apply_detected_page() -> None:
+            try:
+                self.load_page(right_page, preload_audio=True)
+            except Exception as exc:
+                with self.state.lock:
+                    self.state.status_message = f"Auto page switch failed: {exc}"
+            finally:
+                with self._page_detect_lock:
+                    self._page_detect_switching = False
+
+        threading.Thread(
+            target=_apply_detected_page,
+            daemon=True,
+            name="iqralens-auto-page-switch",
+        ).start()
 
     def _on_ayah_trigger(self, verse_key: str, word_index: int | None = 1) -> None:
         if self.player.is_word_playing():
@@ -652,6 +692,7 @@ class IqraLensEngine:
         live_border: bool | None = None,
         translation_id: int | None = None,
         spread_mode: bool | None = None,
+        auto_page_detect: bool | None = None,
     ) -> dict[str, Any]:
         """Apply tracker and display settings in real time."""
         spread_changed = False
@@ -670,6 +711,16 @@ class IqraLensEngine:
             updated_lb = self.tracker.set_live_border(bool(live_border))
             with self.state.lock:
                 self.state.live_border_enabled = bool(updated_lb)
+
+        if auto_page_detect is not None:
+            updated_apd = self.tracker.set_auto_page_detect(bool(auto_page_detect))
+            with self.state.lock:
+                self.state.auto_page_detect = bool(updated_apd)
+                self.state.status_message = (
+                    "Auto page detection enabled"
+                    if updated_apd
+                    else "Auto page detection paused"
+                )
 
         if translation_id is not None:
             tid = int(translation_id)
@@ -848,6 +899,8 @@ class IqraLensEngine:
                 "y_offset": self.state.y_offset,
                 "dwell_threshold": self.state.dwell_threshold,
                 "live_border_enabled": self.state.live_border_enabled,
+                "auto_page_detect": self.state.auto_page_detect,
+                "page_detect_state": self.state.page_detect_state,
                 "hand_detected": self.state.hand_detected,
                 "dwell_progress": round(self.state.dwell_progress, 3),
                 "latched_verse_key": self.state.latched_verse_key,
@@ -899,6 +952,7 @@ class SettingsRequest(BaseModel):
     )
     translation_id: int | None = None
     spread_mode: bool | None = None
+    auto_page_detect: bool | None = None
 
 
 class ActionRequest(BaseModel):
@@ -1040,6 +1094,7 @@ async def update_settings(req: SettingsRequest) -> dict[str, Any]:
             live_border=req.live_border,
             translation_id=req.translation_id,
             spread_mode=req.spread_mode,
+            auto_page_detect=req.auto_page_detect,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

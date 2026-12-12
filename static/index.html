@@ -233,6 +233,44 @@
       border-color: rgba(56, 189, 248, 0.5);
     }
 
+    .header-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .detect-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+    }
+
+    .detect-badge.detect-LOCKED {
+      color: #94a3b8;
+      border-color: rgba(148, 163, 184, 0.3);
+    }
+
+    .detect-badge.detect-TURNING {
+      background: var(--gold-soft);
+      color: #fcd34d;
+      border-color: rgba(251, 191, 36, 0.45);
+    }
+
+    .detect-badge.detect-SETTLING {
+      background: var(--info-soft);
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.5);
+    }
+
     /* Video Container */
     .video-stage {
       position: relative;
@@ -726,7 +764,10 @@
             <i data-lucide="camera" style="width: 16px; height: 16px;"></i>
             <span>Live Vision Feed</span>
           </div>
-          <span class="status-badge status-IDLE" id="playbackBadge">IDLE</span>
+          <div class="header-badges">
+            <span class="detect-badge detect-LOCKED" id="pageDetectBadge" title="Page Auto-Detector State">Locked</span>
+            <span class="status-badge status-IDLE" id="playbackBadge">IDLE</span>
+          </div>
         </div>
 
         <div class="panel-body">
@@ -770,7 +811,11 @@
               <i data-lucide="scan-line" style="width: 16px; height: 16px;"></i>
               <span>Toggle Live Border</span>
             </button>
-            <button class="btn btn-full" id="btnCaptureBorder" type="button">
+            <button class="btn" id="btnAutoPageDetect" type="button" aria-pressed="true">
+              <i data-lucide="eye" style="width: 16px; height: 16px;"></i>
+              <span>Auto-Detect Page</span>
+            </button>
+            <button class="btn" id="btnCaptureBorder" type="button">
               <i data-lucide="focus" style="width: 16px; height: 16px;"></i>
               <span>Snap Auto-Detected Border</span>
             </button>
@@ -882,6 +927,7 @@
       sseLabel: document.getElementById("sseLabel"),
       calLabel: document.getElementById("calLabel"),
       playbackBadge: document.getElementById("playbackBadge"),
+      pageDetectBadge: document.getElementById("pageDetectBadge"),
       videoStage: document.getElementById("videoStage"),
       videoFeed: document.getElementById("videoFeed"),
       calibrationBanner: document.getElementById("calibrationBanner"),
@@ -894,6 +940,7 @@
       btnStop: document.getElementById("btnStop"),
       btnRecalibrate: document.getElementById("btnRecalibrate"),
       btnLiveBorder: document.getElementById("btnLiveBorder"),
+      btnAutoPageDetect: document.getElementById("btnAutoPageDetect"),
       btnCaptureBorder: document.getElementById("btnCaptureBorder"),
       dwellSlider: document.getElementById("dwellSlider"),
       dwellValue: document.getElementById("dwellValue"),
@@ -1179,6 +1226,22 @@
         const liveBorder = Boolean(state.live_border_enabled);
         ui.btnLiveBorder.classList.toggle("btn-active", liveBorder);
 
+        const autoDetect = state.auto_page_detect !== false;
+        ui.btnAutoPageDetect.classList.toggle("btn-active", autoDetect);
+        ui.btnAutoPageDetect.setAttribute("aria-pressed", autoDetect ? "true" : "false");
+
+        const pdState = state.page_detect_state || "LOCKED";
+        ui.pageDetectBadge.className = `detect-badge detect-${pdState}`;
+        if (!autoDetect && pdState === "LOCKED") {
+          ui.pageDetectBadge.textContent = "Auto Off";
+        } else if (pdState === "TURNING") {
+          ui.pageDetectBadge.textContent = "Page Turn Detected…";
+        } else if (pdState === "SETTLING") {
+          ui.pageDetectBadge.textContent = "Settling…";
+        } else {
+          ui.pageDetectBadge.textContent = "Locked";
+        }
+
         // Sliders
         if (!clientState.draggingDwell && state.dwell_threshold != null) {
           const val = Number(state.dwell_threshold);
@@ -1209,6 +1272,10 @@
       ui.btnLiveBorder.addEventListener("click", () => {
         const next = !(clientState.latestPayload && clientState.latestPayload.live_border_enabled);
         apiPost("/api/settings", { live_border: next }).then(applyState).catch(() => { });
+      });
+      ui.btnAutoPageDetect.addEventListener("click", () => {
+        const current = !(clientState.latestPayload && clientState.latestPayload.auto_page_detect === false);
+        apiPost("/api/settings", { auto_page_detect: !current }).then(applyState).catch(() => { });
       });
 
       ui.videoFeed.addEventListener("click", (evt) => {

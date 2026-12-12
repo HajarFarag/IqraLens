@@ -38,6 +38,14 @@ SPINE_ENTER_MAX_X = 0.512
 SPINE_EXIT_MIN_X = 0.480
 SPINE_EXIT_MAX_X = 0.520
 DEFAULT_PAGE_DEADBAND = 0.0025
+PAGE_TURN_PIXEL_DELTA = 14.0
+PAGE_TURN_AREA_FRAC = 0.07
+PAGE_STILL_AREA_FRAC = 0.035
+PAGE_REF_CHANGE_DELTA = 18.0
+PAGE_REF_CHANGE_FRAC = 0.12
+PAGE_SETTLE_CHANGE_FRAC = 0.08
+PAGE_SETTLE_STILL_SECONDS = 0.40
+PAGE_SETTLE_FRAMES = 3
 PAGE_DST_CORNERS = np.array(
     [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]],
     dtype=np.float32,
@@ -1443,7 +1451,9 @@ class VisionTracker:
         y_offset: float | None = None,
         live_border_enabled: bool = False,
         auto_white_balance: bool = True,
+        auto_page_detect: bool = True,
         on_frame: Callable[[np.ndarray, dict[str, Any]], None] | None = None,
+        on_page_detected: Callable[[int, int | None], None] | None = None,
         is_audio_playing: Callable[[], bool] | None = None,
         is_ayah_paused: Callable[[], bool] | None = None,
         is_word_playing: Callable[[], bool] | None = None,
@@ -1506,6 +1516,14 @@ class VisionTracker:
         self._detected_border_corners: list[list[float]] | None = None
         self.live_border_enabled: bool = bool(live_border_enabled)
         self._on_frame: Callable[[np.ndarray, dict[str, Any]], None] | None = on_frame
+        self._on_page_detected: Callable[[int, int | None], None] | None = on_page_detected
+        self.auto_page_detect: bool = bool(auto_page_detect)
+        self._detect_state: str = "LOCKED"
+        self._prev_book_thumb: np.ndarray | None = None
+        self._locked_book_thumb: np.ndarray | None = None
+        self._ref_change_streak: int = 0
+        self._turn_still_since: float | None = None
+        self._settling_still_count: int = 0
         self._last_error: str | None = None
         self._state: dict[str, Any] = {
             "hand_detected": False,
@@ -1527,6 +1545,8 @@ class VisionTracker:
             "mapping": False,
             "live_border_enabled": self.live_border_enabled,
             "border_detected": False,
+            "auto_page_detect": self.auto_page_detect,
+            "page_detect_state": self._detect_state,
         }
 
     def set_dwell_seconds(self, seconds: float) -> None:
@@ -1569,6 +1589,15 @@ class VisionTracker:
             self.y_offset = updated
         return updated
 
+    def _reset_page_detector_locked(self) -> None:
+        self._detect_state = "LOCKED"
+        self._prev_book_thumb = None
+        self._locked_book_thumb = None
+        self._ref_change_streak = 0
+        self._turn_still_since = None
+        self._settling_still_count = 0
+        self._state["page_detect_state"] = "LOCKED"
+
     def set_spread_mode(self, enabled: bool, persist: bool = True) -> bool:
         """Enable or disable two-page spread routing at runtime."""
         updated = self.calibrator.set_spread_mode(enabled, persist=persist)
@@ -1578,6 +1607,7 @@ class VisionTracker:
             self._page_filter.reset()
             self._last_filter_side = None
             self._last_spread_side = None
+            self._reset_page_detector_locked()
         self.gestures.reset()
         return updated
 
@@ -1591,6 +1621,23 @@ class VisionTracker:
             if not self.live_border_enabled:
                 self._state["border_detected"] = False
             return self.live_border_enabled
+
+    def set_auto_page_detect(self, enabled: bool) -> bool:
+        """Enable or disable automatic page-turn detection."""
+        with self._lock:
+            self.auto_page_detect = bool(enabled)
+            if not self.auto_page_detect:
+                self._reset_page_detector_locked()
+            self._state["auto_page_detect"] = self.auto_page_detect
+            self._state["page_detect_state"] = self._detect_state
+            return self.auto_page_detect
+
+    def set_on_page_detected(
+        self, callback: Callable[[int, int | None], None] | None
+    ) -> None:
+        """Register or clear a callback invoked with (right_page, left_page) when a page turns."""
+        with self._lock:
+            self._on_page_detected = callback
 
     def set_on_frame(self, callback: Callable[[np.ndarray, dict[str, Any]], None] | None) -> None:
         """Register or clear a callback invoked with (annotated_bgr, state_dict) per frame."""
@@ -1612,6 +1659,7 @@ class VisionTracker:
             self._state["calibrated"] = self.calibrator.is_calibrated
             self._state["calibrating"] = self.calibrator.calibrating
             self._state["pending_corners"] = len(self.calibrator.pending_corners)
+            self._reset_page_detector_locked()
         return True
 
     def adjust_y_offset(self, delta: float, persist: bool = True) -> float:
@@ -1637,6 +1685,7 @@ class VisionTracker:
             self._page_filter.reset()
             self._last_filter_side = None
             self._last_spread_side = None
+            self._reset_page_detector_locked()
         self.calibrator.reset_spread_state()
         self.gestures.reset()
 
@@ -1677,6 +1726,7 @@ class VisionTracker:
             self._page_filter.reset()
             self._last_filter_side = None
             self._last_spread_side = None
+            self._reset_page_detector_locked()
         self.calibrator.reset_spread_state()
         self.gestures.reset()
         return new_right, new_left
@@ -1882,6 +1932,7 @@ class VisionTracker:
         word_index: int | None = None
         spread_mode = self.calibrator.spread_mode
 
+        mapped_xy: tuple[float, float] | None = None
         if tip is None:
             self.calibrator.reset_spread_state()
             with self._lock:
@@ -1893,6 +1944,7 @@ class VisionTracker:
             cam_xy = self._smooth_xy(tip[0], tip[1])
             raw_y = float(tip[1])
             mapped_x, mapped_y = self.calibrator.camera_to_page(cam_xy[0], cam_xy[1])
+            mapped_xy = (mapped_x, mapped_y)
             with self._lock:
                 y_offset = self.y_offset
                 prev_spread_side = self._last_spread_side
@@ -1946,8 +1998,15 @@ class VisionTracker:
 
         if self.mapper.active or self.calibrator.calibrating:
             gesture = GestureUpdate()
+            detect_state = "LOCKED"
         else:
             gesture = self.gestures.update(now, page_xy, raw_y, verse_key, word_index)
+            detect_state = self._update_page_detector(
+                frame=frame,
+                now=now,
+                mapped_xy=mapped_xy,
+                spread_mode=spread_mode,
+            )
 
         with self._lock:
             right_page = self.right_layout.page
@@ -1972,6 +2031,8 @@ class VisionTracker:
                 "mapping": self.mapper.active,
                 "live_border_enabled": live_border,
                 "border_detected": detected_corners is not None,
+                "auto_page_detect": self.auto_page_detect,
+                "page_detect_state": detect_state,
             }
 
         return self._draw_feedback(
@@ -1985,6 +2046,181 @@ class VisionTracker:
             active_page_num=active_page_num,
             detected_corners=detected_corners if live_border else None,
         )
+
+    def _warp_book_thumbnail(self, frame: np.ndarray) -> np.ndarray | None:
+        """Warp calibrated book quad into a 160x120 grayscale thumbnail for turn detection."""
+        if frame is None or frame.size == 0 or not self.calibrator.is_calibrated:
+            return None
+        h, w = frame.shape[:2]
+        if h <= 0 or w <= 0:
+            return None
+        thumb_w, thumb_h = 160, 120
+        src_pts = self.calibrator.page_bbox_to_camera_poly(
+            [0.0, 0.0, 1.0, 1.0], w, h, side=None
+        ).astype(np.float32)
+        # Note: in spread_mode=True, side=None leaves [0, 0, 1, 1] covering the entire spread
+        dst_pts = np.array(
+            [[0.0, 0.0], [float(thumb_w), 0.0], [float(thumb_w), float(thumb_h)], [0.0, float(thumb_h)]],
+            dtype=np.float32,
+        )
+        warp_m = cv2.getPerspectiveTransform(src_pts, dst_pts)
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY) if frame.ndim == 3 else frame
+        return cv2.warpPerspective(gray, warp_m, (thumb_w, thumb_h))
+
+    @staticmethod
+    def _normalized_thumb_diff_frac(
+        cur_thumb: np.ndarray,
+        ref_thumb: np.ndarray,
+        mask: np.ndarray,
+        pixel_delta: float,
+    ) -> float:
+        """Compare two thumbnails after mean-brightness normalization."""
+        cur_f = cur_thumb.astype(np.float32)
+        ref_f = ref_thumb.astype(np.float32)
+        cur_norm = np.clip(cur_f - float(cur_f.mean()) + 128.0, 0.0, 255.0)
+        ref_norm = np.clip(ref_f - float(ref_f.mean()) + 128.0, 0.0, 255.0)
+        diff = np.abs(cur_norm - ref_norm)
+        valid = diff[mask] if np.any(mask) else diff.reshape(-1)
+        return float((valid > pixel_delta).mean())
+
+    def _update_page_detector(
+        self,
+        frame: np.ndarray,
+        now: float,
+        mapped_xy: tuple[float, float] | None,
+        spread_mode: bool,
+    ) -> str:
+        """Advance LOCKED -> TURNING -> SETTLING state machine and increment page on turn."""
+        if not self.calibrator.is_calibrated:
+            with self._lock:
+                self._reset_page_detector_locked()
+                return self._detect_state
+
+        thumb = self._warp_book_thumbnail(frame)
+        if thumb is None:
+            with self._lock:
+                return self._detect_state
+
+        blur_thumb = cv2.GaussianBlur(thumb, (5, 5), 0)
+        moving_frac = 0.0
+        ref_changed = False
+        with self._lock:
+            prev_thumb = self._prev_book_thumb
+            locked_thumb = self._locked_book_thumb
+            self._prev_book_thumb = blur_thumb
+            auto_enabled = self.auto_page_detect
+            state = self._detect_state
+
+        mask = np.ones(blur_thumb.shape, dtype=bool)
+        if mapped_xy is not None and 0.0 <= mapped_xy[0] <= 1.0 and 0.0 <= mapped_xy[1] <= 1.0:
+            fx = int(round(mapped_xy[0] * blur_thumb.shape[1]))
+            fy = int(round(mapped_xy[1] * blur_thumb.shape[0]))
+            mask_u8 = np.full(blur_thumb.shape, 255, dtype=np.uint8)
+            cv2.circle(mask_u8, (fx, fy), 18, 0, -1)
+            mask = mask_u8 > 0
+
+        if prev_thumb is not None:
+            diff = cv2.absdiff(blur_thumb, prev_thumb)
+            valid_diffs = diff[mask] if np.any(mask) else diff.reshape(-1)
+            moving_frac = float((valid_diffs > PAGE_TURN_PIXEL_DELTA).mean())
+
+        if locked_thumb is not None and state == "LOCKED":
+            ref_frac = self._normalized_thumb_diff_frac(
+                blur_thumb, locked_thumb, mask, PAGE_REF_CHANGE_DELTA
+            )
+            with self._lock:
+                if ref_frac > PAGE_REF_CHANGE_FRAC:
+                    self._ref_change_streak += 1
+                else:
+                    self._ref_change_streak = 0
+                ref_changed = self._ref_change_streak >= 2
+
+        is_turning = (moving_frac > PAGE_TURN_AREA_FRAC) or ref_changed
+        is_still = moving_frac <= PAGE_STILL_AREA_FRAC
+        center_obscured = (
+            mapped_xy is not None
+            and 0.38 <= mapped_xy[0] <= 0.62
+            and 0.20 <= mapped_xy[1] <= 0.80
+        )
+
+        if not auto_enabled:
+            with self._lock:
+                self._reset_page_detector_locked()
+                return "LOCKED"
+
+        emit_pages: tuple[int, int | None] | None = None
+
+        if state == "LOCKED":
+            if locked_thumb is None and is_still and not center_obscured:
+                with self._lock:
+                    self._locked_book_thumb = blur_thumb
+            if is_turning:
+                with self._lock:
+                    self._detect_state = "TURNING"
+                    self._ref_change_streak = 0
+                    self._turn_still_since = None
+                    self._settling_still_count = 0
+                    state = "TURNING"
+
+        elif state == "TURNING":
+            if moving_frac > PAGE_TURN_AREA_FRAC:
+                with self._lock:
+                    self._turn_still_since = None
+            elif is_still:
+                with self._lock:
+                    if self._turn_still_since is None:
+                        self._turn_still_since = now
+                    elif (now - self._turn_still_since) >= PAGE_SETTLE_STILL_SECONDS:
+                        self._detect_state = "SETTLING"
+                        self._turn_still_since = None
+                        self._settling_still_count = 0
+                        state = "SETTLING"
+
+        elif state == "SETTLING":
+            if moving_frac > PAGE_TURN_AREA_FRAC:
+                with self._lock:
+                    self._detect_state = "TURNING"
+                    self._turn_still_since = None
+                    self._settling_still_count = 0
+                    state = "TURNING"
+            elif is_still and not center_obscured:
+                with self._lock:
+                    self._settling_still_count += 1
+                    ready = self._settling_still_count >= PAGE_SETTLE_FRAMES
+                    ref_thumb_for_check = self._locked_book_thumb
+                if ready:
+                    page_changed = True
+                    if ref_thumb_for_check is not None:
+                        settled_frac = self._normalized_thumb_diff_frac(
+                            blur_thumb, ref_thumb_for_check, mask, PAGE_REF_CHANGE_DELTA
+                        )
+                        page_changed = settled_frac > PAGE_SETTLE_CHANGE_FRAC
+
+                    with self._lock:
+                        cur_right = self.right_layout.page
+                        cur_left = self.left_layout.page if self.left_layout is not None else None
+                        self._detect_state = "LOCKED"
+                        self._locked_book_thumb = blur_thumb
+                        self._ref_change_streak = 0
+                        self._turn_still_since = None
+                        self._settling_still_count = 0
+                        state = "LOCKED"
+                        cb = self._on_page_detected
+
+                    if page_changed:
+                        if spread_mode:
+                            next_right = min(603, cur_right + 2 if cur_right % 2 == 1 else cur_right + 1)
+                            next_left = min(604, next_right + 1)
+                        else:
+                            next_right = min(604, cur_right + 1)
+                            next_left = None
+                        if (next_right, next_left) != (cur_right, cur_left):
+                            emit_pages = (next_right, next_left)
+
+                    if emit_pages is not None and cb is not None:
+                        cb(emit_pages[0], emit_pages[1])
+
+        return state
 
     def _draw_dashed_line(
         self,
