@@ -39,7 +39,8 @@ SPINE_EXIT_MIN_X = 0.480
 SPINE_EXIT_MAX_X = 0.520
 DEFAULT_PAGE_DEADBAND = 0.0025
 PAGE_TURN_PIXEL_DELTA = 14.0
-PAGE_TURN_AREA_FRAC = 0.07
+PAGE_TURN_AREA_FRAC = 0.08
+PAGE_TURN_HAND_AREA_FRAC = 0.25
 PAGE_STILL_AREA_FRAC = 0.035
 PAGE_REF_CHANGE_DELTA = 18.0
 PAGE_REF_CHANGE_FRAC = 0.12
@@ -200,6 +201,7 @@ class _SolutionsHandsBackend:
             min_detection_confidence=0.5,
             min_tracking_confidence=0.5,
         )
+        self.last_hand_landmarks: list[tuple[float, float]] | None = None
 
     def detect_index_tip(
         self,
@@ -209,8 +211,11 @@ class _SolutionsHandsBackend:
         del timestamp_ms
         result = self._hands.process(rgb_frame)
         if not result.multi_hand_landmarks:
+            self.last_hand_landmarks = None
             return None
-        tip = result.multi_hand_landmarks[0].landmark[INDEX_FINGER_TIP]
+        lms = result.multi_hand_landmarks[0].landmark
+        self.last_hand_landmarks = [(float(lm.x), float(lm.y)) for lm in lms]
+        tip = lms[INDEX_FINGER_TIP]
         return float(tip.x), float(tip.y), float(tip.z)
 
     def close(self) -> None:
@@ -234,6 +239,7 @@ class _TasksHandLandmarkerBackend:
             min_tracking_confidence=0.5,
         )
         self._landmarker = mp_vision.HandLandmarker.create_from_options(options)
+        self.last_hand_landmarks: list[tuple[float, float]] | None = None
 
     def detect_index_tip(
         self,
@@ -243,8 +249,11 @@ class _TasksHandLandmarkerBackend:
         mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
         result = self._landmarker.detect_for_video(mp_image, timestamp_ms)
         if not result.hand_landmarks:
+            self.last_hand_landmarks = None
             return None
-        tip = result.hand_landmarks[0][INDEX_FINGER_TIP]
+        lms = result.hand_landmarks[0]
+        self.last_hand_landmarks = [(float(lm.x), float(lm.y)) for lm in lms]
+        tip = lms[INDEX_FINGER_TIP]
         return float(tip.x), float(tip.y), float(tip.z)
 
     def close(self) -> None:
@@ -1520,7 +1529,10 @@ class VisionTracker:
         self.auto_page_detect: bool = bool(auto_page_detect)
         self._detect_state: str = "LOCKED"
         self._prev_book_thumb: np.ndarray | None = None
+        self._prev_book_mask: np.ndarray | None = None
         self._locked_book_thumb: np.ndarray | None = None
+        self._page_thumb_history: dict[tuple[int, int | None], np.ndarray] = {}
+        self._turn_motion_samples: list[tuple[float, float, float]] = []
         self._ref_change_streak: int = 0
         self._turn_still_since: float | None = None
         self._settling_still_count: int = 0
@@ -1589,10 +1601,14 @@ class VisionTracker:
             self.y_offset = updated
         return updated
 
-    def _reset_page_detector_locked(self) -> None:
+    def _reset_page_detector_locked(self, clear_history: bool = False) -> None:
         self._detect_state = "LOCKED"
         self._prev_book_thumb = None
+        self._prev_book_mask = None
         self._locked_book_thumb = None
+        self._turn_motion_samples.clear()
+        if clear_history:
+            self._page_thumb_history.clear()
         self._ref_change_streak = 0
         self._turn_still_since = None
         self._settling_still_count = 0
@@ -1607,7 +1623,7 @@ class VisionTracker:
             self._page_filter.reset()
             self._last_filter_side = None
             self._last_spread_side = None
-            self._reset_page_detector_locked()
+            self._reset_page_detector_locked(clear_history=True)
         self.gestures.reset()
         return updated
 
@@ -1659,7 +1675,7 @@ class VisionTracker:
             self._state["calibrated"] = self.calibrator.is_calibrated
             self._state["calibrating"] = self.calibrator.calibrating
             self._state["pending_corners"] = len(self.calibrator.pending_corners)
-            self._reset_page_detector_locked()
+            self._reset_page_detector_locked(clear_history=True)
         return True
 
     def adjust_y_offset(self, delta: float, persist: bool = True) -> float:
@@ -1680,12 +1696,14 @@ class VisionTracker:
             self.right_layout = new_right
             self.left_layout = new_left
             self.layout = new_right
+            left_p = new_left.page if new_left is not None else None
             self._state["right_page"] = new_right.page
-            self._state["left_page"] = new_left.page if new_left is not None else None
+            self._state["left_page"] = left_p
             self._page_filter.reset()
             self._last_filter_side = None
             self._last_spread_side = None
             self._reset_page_detector_locked()
+            self._locked_book_thumb = self._page_thumb_history.get((new_right.page, left_p))
         self.calibrator.reset_spread_state()
         self.gestures.reset()
 
@@ -1721,12 +1739,14 @@ class VisionTracker:
             self.right_layout = new_right
             self.left_layout = new_left
             self.layout = new_right
+            left_p = new_left.page if new_left is not None else None
             self._state["right_page"] = new_right.page
-            self._state["left_page"] = new_left.page if new_left is not None else None
+            self._state["left_page"] = left_p
             self._page_filter.reset()
             self._last_filter_side = None
             self._last_spread_side = None
             self._reset_page_detector_locked()
+            self._locked_book_thumb = self._page_thumb_history.get((new_right.page, left_p))
         self.calibrator.reset_spread_state()
         self.gestures.reset()
         return new_right, new_left
@@ -1913,6 +1933,9 @@ class VisionTracker:
         frame = self._apply_auto_wb(frame)
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         tip = backend.detect_index_tip(rgb, timestamp_ms)
+        hand_landmarks: list[tuple[float, float]] | None = (
+            getattr(backend, "last_hand_landmarks", None) if tip is not None else None
+        )
 
         with self._lock:
             self._latest_raw_frame = frame
@@ -2005,6 +2028,7 @@ class VisionTracker:
                 frame=frame,
                 now=now,
                 mapped_xy=mapped_xy,
+                hand_landmarks=hand_landmarks,
                 spread_mode=spread_mode,
             )
 
@@ -2083,14 +2107,131 @@ class VisionTracker:
         valid = diff[mask] if np.any(mask) else diff.reshape(-1)
         return float((valid > pixel_delta).mean())
 
+    @staticmethod
+    def _step_page_pair(
+        cur_right: int,
+        spread_mode: bool,
+        direction: int,
+    ) -> tuple[int, int | None]:
+        """Compute adjacent page/spread pair for forward (direction > 0) or backward (< 0)."""
+        if not spread_mode:
+            next_p = min(604, cur_right + 1) if direction > 0 else max(1, cur_right - 1)
+            return next_p, None
+        if direction > 0:
+            next_r = min(603, cur_right + 2 if cur_right % 2 == 1 else cur_right + 1)
+        else:
+            next_r = max(1, cur_right - 2 if cur_right % 2 == 1 else cur_right - 3)
+        return next_r, min(604, next_r + 1)
+
+    @staticmethod
+    def _measure_turn_motion(
+        diff: np.ndarray,
+        mask: np.ndarray,
+    ) -> tuple[float, float, float, float]:
+        """Return (moving_frac, motion_centroid_x, left_frac, right_frac)."""
+        active = (diff > PAGE_TURN_PIXEL_DELTA) & mask
+        valid_count = int(mask.sum()) if np.any(mask) else diff.size
+        moving_frac = float(active.sum()) / float(max(1, valid_count))
+
+        w = diff.shape[1]
+        half = max(1, w // 2)
+        left_mask = mask[:, :half]
+        right_mask = mask[:, half:]
+        left_valid = int(left_mask.sum()) or left_mask.size
+        right_valid = int(right_mask.sum()) or right_mask.size
+        left_frac = float(active[:, :half].sum()) / float(max(1, left_valid))
+        right_frac = float(active[:, half:].sum()) / float(max(1, right_valid))
+
+        weights = np.where(active, diff.astype(np.float32), 0.0)
+        total_w = float(weights.sum())
+        if total_w > 1e-3 and w > 1:
+            xs = np.linspace(0.0, 1.0, w, dtype=np.float32)[None, :]
+            cx = float((weights * xs).sum() / total_w)
+        else:
+            cx = 0.5
+        return moving_frac, cx, left_frac, right_frac
+
+    def _infer_turn_direction_locked(self) -> int:
+        """Infer +1 (forward: L->R in RTL Mushaf) or -1 (backward: R->L) from motion samples."""
+        samples = self._turn_motion_samples
+        if not samples:
+            return 1
+        if len(samples) >= 2:
+            k = max(1, len(samples) // 3)
+            early_cx = sum(s[0] for s in samples[:k]) / float(k)
+            late_cx = sum(s[0] for s in samples[-k:]) / float(k)
+            dx = late_cx - early_cx
+            if dx > 0.06:
+                return 1
+            if dx < -0.06:
+                return -1
+
+        # Fallback for rapid 1-2 frame flips: which half moved first?
+        first_k = max(1, min(3, len(samples)))
+        early_left = sum(s[1] for s in samples[:first_k]) / float(first_k)
+        early_right = sum(s[2] for s in samples[:first_k]) / float(first_k)
+        if early_right > early_left + 0.04:
+            return -1
+        return 1
+
+    def _save_page_history_locked(
+        self,
+        pair: tuple[int, int | None],
+        thumb: np.ndarray,
+    ) -> None:
+        self._page_thumb_history[pair] = thumb.copy()
+        while len(self._page_thumb_history) > 16:
+            oldest = next(iter(self._page_thumb_history))
+            self._page_thumb_history.pop(oldest, None)
+
+    def _build_hand_exclusion_mask(
+        self,
+        thumb_shape: tuple[int, int],
+        mapped_xy: tuple[float, float] | None,
+        hand_landmarks: list[tuple[float, float]] | None,
+    ) -> np.ndarray:
+        """Build a boolean mask (True = clear book paper, False = hand/wrist/shadow)."""
+        h, w = thumb_shape
+        mask_u8 = np.full((h, w), 255, dtype=np.uint8)
+
+        if hand_landmarks and len(hand_landmarks) >= 10:
+            pts: list[list[float]] = []
+            for lx, ly in hand_landmarks:
+                mx, my = self.calibrator.camera_to_page(lx, ly)
+                pts.append([mx * w, my * h])
+            pts_arr = np.array(pts, dtype=np.float32)
+
+            # Extrapolate wrist/forearm shadow backward from middle MCP -> wrist
+            wrist = pts_arr[0]
+            mid_mcp = pts_arr[9]
+            arm_vec = wrist - mid_mcp
+            arm_len = float(np.linalg.norm(arm_vec))
+            if arm_len > 1.0:
+                perp = np.array([-arm_vec[1], arm_vec[0]], dtype=np.float32) * 0.45
+                ext1 = wrist + arm_vec * 1.6 + perp
+                ext2 = wrist + arm_vec * 1.6 - perp
+                pts_arr = np.vstack([pts_arr, ext1, ext2])
+
+            hull = cv2.convexHull(np.round(pts_arr).astype(np.int32))
+            cv2.fillConvexPoly(mask_u8, hull, 0)
+            kernel = np.ones((21, 21), dtype=np.uint8)
+            mask_u8 = cv2.erode(mask_u8, kernel)
+        elif mapped_xy is not None and 0.0 <= mapped_xy[0] <= 1.0 and 0.0 <= mapped_xy[1] <= 1.0:
+            fx = int(round(mapped_xy[0] * w))
+            fy = int(round(mapped_xy[1] * h))
+            cv2.circle(mask_u8, (fx, fy), 24, 0, -1)
+
+        return mask_u8 > 0
+
     def _update_page_detector(
         self,
         frame: np.ndarray,
         now: float,
         mapped_xy: tuple[float, float] | None,
+        hand_landmarks: list[tuple[float, float]] | None,
         spread_mode: bool,
     ) -> str:
-        """Advance LOCKED -> TURNING -> SETTLING state machine and increment page on turn."""
+        """Advance LOCKED -> TURNING -> SETTLING state machine for forward/backward turns."""
         if not self.calibrator.is_calibrated:
             with self._lock:
                 self._reset_page_detector_locked()
@@ -2102,29 +2243,35 @@ class VisionTracker:
                 return self._detect_state
 
         blur_thumb = cv2.GaussianBlur(thumb, (5, 5), 0)
+        mask = self._build_hand_exclusion_mask(blur_thumb.shape, mapped_xy, hand_landmarks)
+        hand_present = (mapped_xy is not None) or (hand_landmarks is not None)
+
         moving_frac = 0.0
+        motion_cx = 0.5
+        left_frac = 0.0
+        right_frac = 0.0
         ref_changed = False
         with self._lock:
             prev_thumb = self._prev_book_thumb
+            prev_mask = self._prev_book_mask
             locked_thumb = self._locked_book_thumb
             self._prev_book_thumb = blur_thumb
+            self._prev_book_mask = mask
             auto_enabled = self.auto_page_detect
             state = self._detect_state
+            cur_right = self.right_layout.page
+            cur_left = self.left_layout.page if self.left_layout is not None else None
 
-        mask = np.ones(blur_thumb.shape, dtype=bool)
-        if mapped_xy is not None and 0.0 <= mapped_xy[0] <= 1.0 and 0.0 <= mapped_xy[1] <= 1.0:
-            fx = int(round(mapped_xy[0] * blur_thumb.shape[1]))
-            fy = int(round(mapped_xy[1] * blur_thumb.shape[0]))
-            mask_u8 = np.full(blur_thumb.shape, 255, dtype=np.uint8)
-            cv2.circle(mask_u8, (fx, fy), 18, 0, -1)
-            mask = mask_u8 > 0
-
+        # Exclude pixels covered by the hand on either the previous or current frame
+        motion_mask = mask if prev_mask is None else (mask & prev_mask)
         if prev_thumb is not None:
             diff = cv2.absdiff(blur_thumb, prev_thumb)
-            valid_diffs = diff[mask] if np.any(mask) else diff.reshape(-1)
-            moving_frac = float((valid_diffs > PAGE_TURN_PIXEL_DELTA).mean())
+            moving_frac, motion_cx, left_frac, right_frac = self._measure_turn_motion(
+                diff, motion_mask
+            )
 
-        if locked_thumb is not None and state == "LOCKED":
+        # Only compare against the hand-free locked reference when no hand is covering the book
+        if locked_thumb is not None and state == "LOCKED" and not hand_present:
             ref_frac = self._normalized_thumb_diff_frac(
                 blur_thumb, locked_thumb, mask, PAGE_REF_CHANGE_DELTA
             )
@@ -2134,13 +2281,21 @@ class VisionTracker:
                 else:
                     self._ref_change_streak = 0
                 ref_changed = self._ref_change_streak >= 2
+        else:
+            with self._lock:
+                self._ref_change_streak = 0
 
-        is_turning = (moving_frac > PAGE_TURN_AREA_FRAC) or ref_changed
+        turn_thresh = PAGE_TURN_HAND_AREA_FRAC if hand_present else PAGE_TURN_AREA_FRAC
+        is_turning = (moving_frac > turn_thresh) or ref_changed
         is_still = moving_frac <= PAGE_STILL_AREA_FRAC
+        unmasked_frac = float(mask.mean())
         center_obscured = (
-            mapped_xy is not None
-            and 0.38 <= mapped_xy[0] <= 0.62
-            and 0.20 <= mapped_xy[1] <= 0.80
+            (
+                mapped_xy is not None
+                and 0.38 <= mapped_xy[0] <= 0.62
+                and 0.20 <= mapped_xy[1] <= 0.80
+            )
+            or unmasked_frac < 0.55
         )
 
         if not auto_enabled:
@@ -2151,19 +2306,27 @@ class VisionTracker:
         emit_pages: tuple[int, int | None] | None = None
 
         if state == "LOCKED":
-            if locked_thumb is None and is_still and not center_obscured:
+            if locked_thumb is None and is_still and not hand_present:
                 with self._lock:
                     self._locked_book_thumb = blur_thumb
+                    self._save_page_history_locked((cur_right, cur_left), blur_thumb)
             if is_turning:
                 with self._lock:
                     self._detect_state = "TURNING"
                     self._ref_change_streak = 0
                     self._turn_still_since = None
                     self._settling_still_count = 0
+                    self._turn_motion_samples.clear()
+                    if moving_frac > PAGE_STILL_AREA_FRAC:
+                        self._turn_motion_samples.append((motion_cx, left_frac, right_frac))
                     state = "TURNING"
 
         elif state == "TURNING":
-            if moving_frac > PAGE_TURN_AREA_FRAC:
+            if moving_frac > PAGE_STILL_AREA_FRAC:
+                with self._lock:
+                    if len(self._turn_motion_samples) < 60:
+                        self._turn_motion_samples.append((motion_cx, left_frac, right_frac))
+            if moving_frac > turn_thresh:
                 with self._lock:
                     self._turn_still_since = None
             elif is_still:
@@ -2177,11 +2340,13 @@ class VisionTracker:
                         state = "SETTLING"
 
         elif state == "SETTLING":
-            if moving_frac > PAGE_TURN_AREA_FRAC:
+            if moving_frac > turn_thresh:
                 with self._lock:
                     self._detect_state = "TURNING"
                     self._turn_still_since = None
                     self._settling_still_count = 0
+                    if len(self._turn_motion_samples) < 60:
+                        self._turn_motion_samples.append((motion_cx, left_frac, right_frac))
                     state = "TURNING"
             elif is_still and not center_obscured:
                 with self._lock:
@@ -2199,23 +2364,54 @@ class VisionTracker:
                     with self._lock:
                         cur_right = self.right_layout.page
                         cur_left = self.left_layout.page if self.left_layout is not None else None
+                        prev_pair = self._step_page_pair(cur_right, spread_mode, -1)
+                        next_pair = self._step_page_pair(cur_right, spread_mode, +1)
+                        prev_hist = self._page_thumb_history.get(prev_pair) if prev_pair != (cur_right, cur_left) else None
+                        next_hist = self._page_thumb_history.get(next_pair) if next_pair != (cur_right, cur_left) else None
+                        motion_dir = self._infer_turn_direction_locked()
+
                         self._detect_state = "LOCKED"
-                        self._locked_book_thumb = blur_thumb
+                        if not hand_present:
+                            self._locked_book_thumb = blur_thumb
                         self._ref_change_streak = 0
                         self._turn_still_since = None
                         self._settling_still_count = 0
+                        self._turn_motion_samples.clear()
                         state = "LOCKED"
                         cb = self._on_page_detected
 
                     if page_changed:
-                        if spread_mode:
-                            next_right = min(603, cur_right + 2 if cur_right % 2 == 1 else cur_right + 1)
-                            next_left = min(604, next_right + 1)
-                        else:
-                            next_right = min(604, cur_right + 1)
-                            next_left = None
-                        if (next_right, next_left) != (cur_right, cur_left):
-                            emit_pages = (next_right, next_left)
+                        direction = motion_dir
+                        prev_diff = (
+                            self._normalized_thumb_diff_frac(
+                                blur_thumb, prev_hist, mask, PAGE_REF_CHANGE_DELTA
+                            )
+                            if prev_hist is not None
+                            else None
+                        )
+                        next_diff = (
+                            self._normalized_thumb_diff_frac(
+                                blur_thumb, next_hist, mask, PAGE_REF_CHANGE_DELTA
+                            )
+                            if next_hist is not None
+                            else None
+                        )
+                        if prev_diff is not None and prev_diff <= PAGE_SETTLE_CHANGE_FRAC:
+                            if next_diff is None or prev_diff + 0.03 < next_diff:
+                                direction = -1
+                        elif next_diff is not None and next_diff <= PAGE_SETTLE_CHANGE_FRAC:
+                            if prev_diff is None or next_diff + 0.03 < prev_diff:
+                                direction = 1
+
+                        target_pair = self._step_page_pair(cur_right, spread_mode, direction)
+                        if not hand_present:
+                            with self._lock:
+                                self._save_page_history_locked(target_pair, blur_thumb)
+                        if target_pair != (cur_right, cur_left):
+                            emit_pages = target_pair
+                    elif not hand_present:
+                        with self._lock:
+                            self._save_page_history_locked((cur_right, cur_left), blur_thumb)
 
                     if emit_pages is not None and cb is not None:
                         cb(emit_pages[0], emit_pages[1])
