@@ -812,9 +812,9 @@
       display: flex;
       align-items: center;
       gap: 12px;
-      margin: 14px 0 10px;
+      margin: 6px 0;
       font-family: "JetBrains Mono", monospace;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 600;
       letter-spacing: 0.04em;
       text-transform: uppercase;
@@ -847,13 +847,10 @@
       background: var(--bg-mushaf);
       border: 1px solid var(--mushaf-outer-border);
       border-radius: var(--radius-md);
-      padding: 24px 28px;
-      min-height: 360px;
-      max-height: 68vh;
-      overflow-y: auto;
+      padding: 0;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
-      gap: 16px;
       box-shadow: inset 0 0 42px rgba(0, 0, 0, 0.14);
     }
 
@@ -864,6 +861,7 @@
       background: var(--mushaf-vignette);
       pointer-events: none;
       border-radius: inherit;
+      z-index: 2;
     }
 
     .mushaf-stage::after {
@@ -873,6 +871,7 @@
       border: 1px solid var(--mushaf-inner-border);
       border-radius: calc(var(--radius-md) - 4px);
       pointer-events: none;
+      z-index: 2;
     }
 
     .mushaf-meta {
@@ -881,10 +880,20 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding-bottom: 10px;
+      padding: 14px 26px 10px;
       border-bottom: 1px solid var(--mushaf-inner-border);
       font-size: 0.82rem;
       color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .mushaf-scroll {
+      position: relative;
+      z-index: 1;
+      min-height: 320px;
+      max-height: 62vh;
+      overflow-y: auto;
+      padding: 18px 26px 24px;
     }
 
     .mushaf-text {
@@ -904,7 +913,7 @@
       direction: ltr;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 14px;
     }
 
     .mushaf-page-col {
@@ -920,174 +929,181 @@
       order: 1;
     }
 
-    .mushaf-page-col.page-left {
-      order: 2;
-    }
-
-    .mushaf-page-folio {
-      direction: ltr;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-family: "JetBrains Mono", monospace;
-      font-size: 0.72rem;
-      font-weight: 600;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: var(--gold-light);
-      padding-bottom: 6px;
-      border-bottom: 1px dashed var(--mushaf-inner-border);
-    }
-
-    .mushaf-page-verses {
-      direction: rtl;
-      text-align: right;
-      font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
-      font-size: clamp(1.62rem, 1.9vw, 2.15rem);
-      line-height: 2.35;
-      word-spacing: 0.18em;
-    }
-
-    @media (min-width: 1100px) {
-      .mushaf-book-spread:not(.is-stacked) {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        gap: 0;
-        align-items: start;
-      }
-
-      .mushaf-book-spread:not(.is-stacked) .mushaf-page-col.page-left {
-        order: 1;
-        padding: 4px 26px 8px 6px;
-        border-right: 1px solid rgba(212, 175, 55, 0.34);
-        box-shadow: inset -22px 0 28px -20px var(--spine-shadow);
-      }
-
-      .mushaf-book-spread:not(.is-stacked) .mushaf-page-col.page-right {
+      .mushaf-book-spread .page-divider {
         order: 2;
-        padding: 4px 6px 8px 26px;
-        box-shadow: inset 22px 0 28px -20px var(--spine-shadow);
       }
-    }
 
-    .verse-block {
-      display: inline;
-      direction: rtl;
-      font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
-      line-height: 2.35;
-      padding: 4px 6px;
-      border-radius: 10px;
-      transition: background-color 0.18s ease, box-shadow 0.18s ease;
-    }
+      .mushaf-page-col.page-left {
+        order: 3;
+      }
 
-    .verse-block.is-active-verse {
-      background: rgba(204, 169, 78, 0.14);
-      box-shadow: inset 0 0 0 1px rgba(204, 169, 78, 0.42);
-    }
+      .mushaf-page-folio {
+        direction: ltr;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--gold-light);
+        padding-bottom: 4px;
+      }
 
-    .word-token {
-      display: inline-block;
-      direction: rtl;
-      font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
-      line-height: 2.35;
-      padding: 1px 6px;
-      margin: 0 2px;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: background-color 0.1s ease, color 0.1s ease, transform 0.08s ease;
-    }
+      .mushaf-page-verses {
+        direction: rtl;
+        text-align: right;
+        font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
+        font-size: clamp(1.62rem, 1.9vw, 2.15rem);
+        line-height: 2.35;
+        word-spacing: 0.18em;
+      }
 
-    .word-token:hover {
-      background: var(--gold-soft);
-    }
+      @media (min-width: 1100px) {
+        .mushaf-book-spread:not(.is-stacked) {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          gap: 0;
+          align-items: stretch;
+        }
 
-    .word-token.is-active-word {
-      background: var(--accent-gold);
-      color: var(--cream-ink);
-      font-weight: 700;
-      box-shadow: 0 0 18px rgba(204, 169, 78, 0.48);
-      transform: translateY(-2px);
-    }
+        .mushaf-book-spread:not(.is-stacked) .page-divider {
+          display: none;
+        }
 
-    [data-theme="parchment"] .word-token.is-active-word {
-      color: #fffdf8;
-      box-shadow: 0 2px 12px rgba(166, 124, 33, 0.35);
-    }
+        .mushaf-book-spread:not(.is-stacked) .mushaf-page-col.page-left {
+          order: 1;
+          padding: 4px 26px 8px 6px;
+          border-right: 1px solid rgba(212, 175, 55, 0.34);
+          box-shadow: inset -22px 0 28px -20px var(--spine-shadow);
+        }
 
-    .word-token.is-hover-secondary {
-      background: rgba(110, 231, 183, 0.22);
-      color: var(--text-primary);
-      box-shadow: inset 0 0 0 1px rgba(110, 231, 183, 0.55);
-    }
+        .mushaf-book-spread:not(.is-stacked) .mushaf-page-col.page-right {
+          order: 2;
+          padding: 4px 6px 8px 26px;
+          box-shadow: inset 22px 0 28px -20px var(--spine-shadow);
+        }
+      }
 
-    .ayah-marker {
-      display: inline-block;
-      margin: 0 6px;
-      font-size: 0.72em;
-      color: var(--gold-light);
-      font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
-      line-height: 2.35;
-      user-select: none;
-    }
+      .verse-block {
+        display: inline;
+        direction: rtl;
+        font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
+        line-height: 2.35;
+        padding: 4px 6px;
+        border-radius: 10px;
+        transition: background-color 0.18s ease, box-shadow 0.18s ease;
+      }
 
-    /* Synchronized Translation Card */
-    .translation-card {
-      background: var(--bg-translation);
-      border: 1px solid var(--border-strong);
-      border-left: 4px solid var(--accent-gold);
-      border-radius: var(--radius-md);
-      padding: 16px 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
+      .verse-block.is-active-verse {
+        background: rgba(204, 169, 78, 0.14);
+        box-shadow: inset 0 0 0 1px rgba(204, 169, 78, 0.42);
+      }
 
-    .translation-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+      .word-token {
+        display: inline-block;
+        direction: rtl;
+        font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
+        line-height: 2.35;
+        padding: 1px 6px;
+        margin: 0 2px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background-color 0.1s ease, color 0.1s ease, transform 0.08s ease;
+      }
 
-    .verse-chip {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 0.82rem;
-      font-weight: 600;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: var(--gold-soft);
-      color: var(--gold-light);
-      border: 1px solid rgba(204, 169, 78, 0.45);
-    }
+      .word-token:hover {
+        background: var(--gold-soft);
+      }
 
-    .translator-label {
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--gold-light);
-      font-style: italic;
-    }
+      .word-token.is-active-word {
+        background: var(--accent-gold);
+        color: var(--cream-ink);
+        font-weight: 700;
+        box-shadow: 0 0 18px rgba(204, 169, 78, 0.48);
+        transform: translateY(-2px);
+      }
 
-    .translation-body {
-      font-size: 1.06rem;
-      line-height: 1.72;
-      color: var(--text-primary);
-    }
+      [data-theme="parchment"] .word-token.is-active-word {
+        color: #fffdf8;
+        box-shadow: 0 2px 12px rgba(166, 124, 33, 0.35);
+      }
 
-    .toast-bar {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 0 4px;
-    }
+      .word-token.is-hover-secondary {
+        background: rgba(110, 231, 183, 0.22);
+        color: var(--text-primary);
+        box-shadow: inset 0 0 0 1px rgba(110, 231, 183, 0.55);
+      }
 
-    .toast-msg {
-      color: var(--text-secondary);
-      text-align: right;
-    }
+      .ayah-marker {
+        display: inline-block;
+        margin: 0 6px;
+        font-size: 0.72em;
+        color: var(--gold-light);
+        font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
+        line-height: 2.35;
+        user-select: none;
+      }
+
+      /* Synchronized Translation Card */
+      .translation-card {
+        background: var(--bg-translation);
+        border: 1px solid var(--border-strong);
+        border-left: 4px solid var(--accent-gold);
+        border-radius: var(--radius-md);
+        padding: 16px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .translation-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .verse-chip {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.82rem;
+        font-weight: 600;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: var(--gold-soft);
+        color: var(--gold-light);
+        border: 1px solid rgba(204, 169, 78, 0.45);
+      }
+
+      .translator-label {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--gold-light);
+        font-style: italic;
+      }
+
+      .translation-body {
+        font-size: 1.06rem;
+        line-height: 1.72;
+        color: var(--text-primary);
+      }
+
+      .toast-bar {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 0 4px;
+      }
+
+      .toast-msg {
+        color: var(--text-secondary);
+        text-align: right;
+      }
   </style>
 </head>
 
@@ -1283,21 +1299,23 @@
               <span id="pageTitle">Page 1</span>
               <span id="verseCountLabel">0 verses</span>
             </div>
-            <div class="mushaf-text" id="mushafText" dir="rtl" lang="ar">
-              Loading Mushaf page…
+              <div class="mushaf-scroll">
+                <div class="mushaf-text" id="mushafText" dir="rtl" lang="ar">
+                  Loading Mushaf page…
+                </div>
+              </div>
             </div>
-          </div>
 
-          <article class="translation-card">
-            <div class="translation-head">
-              <span class="verse-chip" id="translationVerseKey">Verse —</span>
-              <span class="translator-label" id="translatorName">Saheeh International</span>
-            </div>
-            <p class="translation-body" id="translationBody">
-              Point at any verse or tap any word in the Mushaf to hear recitation.
-            </p>
-          </article>
-        </div>
+            <article class="translation-card">
+              <div class="translation-head">
+                <span class="verse-chip" id="translationVerseKey">Verse —</span>
+                <span class="translator-label" id="translatorName">Saheeh International</span>
+              </div>
+              <p class="translation-body" id="translationBody">
+                Point at any verse or tap any word in the Mushaf to hear recitation.
+              </p>
+            </article>
+          </div>
       </section>
     </main>
   </div>
@@ -1556,6 +1574,14 @@
           bookSpread.classList.add("is-stacked");
         }
         bookSpread.appendChild(buildPageColumn(leftPage, leftVerses, "page-left", "Left Page"));
+
+        const stackDivider = document.createElement("div");
+        stackDivider.className = "page-divider";
+        const divLabel = document.createElement("span");
+        divLabel.textContent = `Page ${leftPage}`;
+        stackDivider.appendChild(divLabel);
+        bookSpread.appendChild(stackDivider);
+
         bookSpread.appendChild(buildPageColumn(rightPage, rightVerses, "page-right", "Right Page"));
         frag.appendChild(bookSpread);
       } else {
