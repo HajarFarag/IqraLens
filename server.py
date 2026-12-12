@@ -50,6 +50,174 @@ TRANSLATIONS: list[dict[str, Any]] = [
     {"id": 85, "name": "Abdel Haleem"},
 ]
 
+SURAH_NAMES: tuple[str, ...] = (
+    "",
+    "Al-Fatihah",
+    "Al-Baqarah",
+    "Ali 'Imran",
+    "An-Nisa",
+    "Al-Ma'idah",
+    "Al-An'am",
+    "Al-A'raf",
+    "Al-Anfal",
+    "At-Tawbah",
+    "Yunus",
+    "Hud",
+    "Yusuf",
+    "Ar-Ra'd",
+    "Ibrahim",
+    "Al-Hijr",
+    "An-Nahl",
+    "Al-Isra",
+    "Al-Kahf",
+    "Maryam",
+    "Taha",
+    "Al-Anbya",
+    "Al-Hajj",
+    "Al-Mu'minun",
+    "An-Nur",
+    "Al-Furqan",
+    "Ash-Shu'ara",
+    "An-Naml",
+    "Al-Qasas",
+    "Al-'Ankabut",
+    "Ar-Rum",
+    "Luqman",
+    "As-Sajdah",
+    "Al-Ahzab",
+    "Saba",
+    "Fatir",
+    "Ya-Sin",
+    "As-Saffat",
+    "Sad",
+    "Az-Zumar",
+    "Ghafir",
+    "Fussilat",
+    "Ash-Shuraa",
+    "Az-Zukhruf",
+    "Ad-Dukhan",
+    "Al-Jathiyah",
+    "Al-Ahqaf",
+    "Muhammad",
+    "Al-Fath",
+    "Al-Hujurat",
+    "Qaf",
+    "Adh-Dhariyat",
+    "At-Tur",
+    "An-Najm",
+    "Al-Qamar",
+    "Ar-Rahman",
+    "Al-Waqi'ah",
+    "Al-Hadid",
+    "Al-Mujadila",
+    "Al-Hashr",
+    "Al-Mumtahanah",
+    "As-Saf",
+    "Al-Jumu'ah",
+    "Al-Munafiqun",
+    "At-Taghabun",
+    "At-Talaq",
+    "At-Tahrim",
+    "Al-Mulk",
+    "Al-Qalam",
+    "Al-Haqqah",
+    "Al-Ma'arij",
+    "Nuh",
+    "Al-Jinn",
+    "Al-Muzzammil",
+    "Al-Muddaththir",
+    "Al-Qiyamah",
+    "Al-Insan",
+    "Al-Mursalat",
+    "An-Naba",
+    "An-Nazi'at",
+    "'Abasa",
+    "At-Takwir",
+    "Al-Infitar",
+    "Al-Mutaffifin",
+    "Al-Inshiqaq",
+    "Al-Buruj",
+    "At-Tariq",
+    "Al-A'la",
+    "Al-Ghashiyah",
+    "Al-Fajr",
+    "Al-Balad",
+    "Ash-Shams",
+    "Al-Layl",
+    "Ad-Duhaa",
+    "Ash-Sharh",
+    "At-Tin",
+    "Al-'Alaq",
+    "Al-Qadr",
+    "Al-Bayyinah",
+    "Az-Zalzalah",
+    "Al-'Adiyat",
+    "Al-Qari'ah",
+    "At-Takathur",
+    "Al-'Asr",
+    "Al-Humazah",
+    "Al-Fil",
+    "Quraysh",
+    "Al-Ma'un",
+    "Al-Kawthar",
+    "Al-Kafirun",
+    "An-Nasr",
+    "Al-Masad",
+    "Al-Ikhlas",
+    "Al-Falaq",
+    "An-Nas",
+)
+
+JUZ_START_PAGES: tuple[tuple[int, int], ...] = (
+    (1, 1),
+    (2, 22),
+    (3, 42),
+    (4, 62),
+    (5, 82),
+    (6, 102),
+    (7, 121),
+    (8, 142),
+    (9, 162),
+    (10, 182),
+    (11, 201),
+    (12, 222),
+    (13, 242),
+    (14, 262),
+    (15, 282),
+    (16, 302),
+    (17, 322),
+    (18, 342),
+    (19, 362),
+    (20, 382),
+    (21, 402),
+    (22, 422),
+    (23, 442),
+    (24, 462),
+    (25, 482),
+    (26, 502),
+    (27, 522),
+    (28, 542),
+    (29, 562),
+    (30, 582),
+)
+
+
+def _surah_name(chapter_number: int) -> str:
+    if 1 <= chapter_number < len(SURAH_NAMES):
+        return SURAH_NAMES[chapter_number]
+    return f"Surah {chapter_number}"
+
+
+def _juz_for_page(page_number: int) -> int:
+    page_num = max(1, min(604, int(page_number)))
+    current_juz = 1
+    for juz_num, start_page in JUZ_START_PAGES:
+        if page_num >= start_page:
+            current_juz = juz_num
+        else:
+            break
+    return current_juz
+
 _SUP_RE = re.compile(r"<sup\b[^>]*>.*?</sup>", re.IGNORECASE | re.DOTALL)
 _TAG_RE = re.compile(r"<[^>]+>")
 
@@ -179,6 +347,9 @@ class IqraLensEngine:
             layouts_dir=LAYOUTS_DIR,
             calibration_path=CALIBRATION_PATH,
             model_path=MODEL_PATH,
+            auto_white_balance=True,
+            auto_page_detect=True,
+            show_hud_footer=False,
             on_frame=self._on_tracker_frame,
             on_page_detected=self._on_page_detected,
             is_audio_playing=self.player.is_playing,
@@ -731,8 +902,13 @@ class IqraLensEngine:
 
         return self.get_state_snapshot(include_verses=spread_changed)
 
-    def perform_action(self, action: str) -> dict[str, Any]:
-        """Execute quick dashboard action: replay, stop, recalibrate."""
+    def perform_action(
+        self,
+        action: str,
+        verse_key: str | None = None,
+        word_index: int | None = None,
+    ) -> dict[str, Any]:
+        """Execute quick dashboard action: replay, stop, recalibrate, play_from_word, or play_word."""
         act = action.strip().lower()
         if act == "replay":
             with self.state.lock:
@@ -752,6 +928,32 @@ class IqraLensEngine:
             with self.state.lock:
                 self.state.last_verse_key = str(target_vk)
                 self.state.status_message = f"Replaying {target_vk}"
+
+        elif act in ("play_from_word", "play_word"):
+            if not verse_key or ":" not in str(verse_key):
+                raise ValueError("verse_key (e.g. '1:1') is required for word playback.")
+            vk_str = str(verse_key).strip()
+            try:
+                chapter_str, _ayah_str = vk_str.split(":", 1)
+                chapter = int(chapter_str)
+            except ValueError as exc:
+                raise ValueError(f"Invalid verse_key '{vk_str}'.") from exc
+
+            target_word = 1 if word_index is None else max(1, int(word_index))
+            with self.state.lock:
+                reciter_id = self.state.reciter_id
+
+            if act == "play_word":
+                self.player.play_word(vk_str, target_word)
+                msg = f"Word rescue {vk_str} #{target_word}"
+            else:
+                self.ensure_chapter_loaded(reciter_id, chapter)
+                self.player.play_ayah_from_word(vk_str, target_word)
+                msg = f"Playing {vk_str} from word #{target_word}"
+
+            with self.state.lock:
+                self.state.last_verse_key = vk_str
+                self.state.status_message = msg
 
         elif act == "stop":
             self.player.stop()
@@ -850,6 +1052,19 @@ class IqraLensEngine:
                     active_translation = v.get("translations", {}).get(tid_key, "")
                     break
 
+            surah_numbers = self._chapters_for_verses(
+                self.state.page_verses, fallback=1
+            )
+            surah_names = [_surah_name(ch) for ch in surah_numbers]
+            juz_pages = [self.state.right_page]
+            if self.state.spread_mode and self.state.left_page is not None:
+                juz_pages.append(self.state.left_page)
+            juz_numbers: list[int] = []
+            for p_num in juz_pages:
+                juz_val = _juz_for_page(p_num)
+                if juz_val not in juz_numbers:
+                    juz_numbers.append(juz_val)
+
             payload: dict[str, Any] = {
                 "page_number": self.state.page_number,
                 "right_page": self.state.right_page,
@@ -858,6 +1073,10 @@ class IqraLensEngine:
                 "active_side": self.state.active_side,
                 "page_version": self.state.page_version,
                 "page_name": self.state.page_name,
+                "surah_numbers": surah_numbers,
+                "surah_names": surah_names,
+                "juz_numbers": juz_numbers,
+                "juz_number": juz_numbers[0] if juz_numbers else 1,
                 "verse_key": self.state.verse_key,
                 "word_index": self.state.word_index,
                 "display_verse_key": display_vk,
@@ -926,6 +1145,8 @@ class SettingsRequest(BaseModel):
 
 class ActionRequest(BaseModel):
     action: str
+    verse_key: str | None = None
+    word_index: int | None = None
 
 
 class CornerRequest(BaseModel):
@@ -1070,9 +1291,14 @@ async def update_settings(req: SettingsRequest) -> dict[str, Any]:
 
 @app.post("/api/action")
 async def trigger_action(req: ActionRequest) -> dict[str, Any]:
-    """Trigger replay, stop, or recalibrate actions."""
+    """Trigger replay, stop, recalibrate, or play_from_word actions."""
     try:
-        return await asyncio.to_thread(engine.perform_action, req.action)
+        return await asyncio.to_thread(
+            engine.perform_action,
+            req.action,
+            req.verse_key,
+            req.word_index,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except QuranFoundationError as exc:

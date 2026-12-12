@@ -1408,6 +1408,7 @@ class VisionTracker:
         y_offset: float | None = None,
         auto_white_balance: bool = True,
         auto_page_detect: bool = True,
+        show_hud_footer: bool = True,
         on_frame: Callable[[np.ndarray, dict[str, Any]], None] | None = None,
         on_page_detected: Callable[[int, int | None], None] | None = None,
         is_audio_playing: Callable[[], bool] | None = None,
@@ -1471,6 +1472,7 @@ class VisionTracker:
         self._on_frame: Callable[[np.ndarray, dict[str, Any]], None] | None = on_frame
         self._on_page_detected: Callable[[int, int | None], None] | None = on_page_detected
         self.auto_page_detect: bool = bool(auto_page_detect)
+        self.show_hud_footer: bool = bool(show_hud_footer)
         self._detect_state: str = "LOCKED"
         self._prev_book_thumb: np.ndarray | None = None
         self._prev_book_mask: np.ndarray | None = None
@@ -2470,35 +2472,36 @@ class VisionTracker:
                         3,
                     )
 
-        # 4. Status footer
-        with self._lock:
-            cur_offset = self.y_offset
-        if gesture.latched_verse_key:
-            latch_state = "FINISHED" if gesture.ayah_just_finished else "LATCHED"
-            latch_tag = f" [{latch_state}:{gesture.latched_verse_key}]"
-        else:
-            latch_tag = ""
-        side_tag = ""
-        if spread_mode:
-            if active_side == "spine":
-                side_tag = "SPINE | "
-            elif active_side in ("right", "left") and active_page_num is not None:
-                side_tag = f"P{active_page_num} ({active_side[0].upper()}) | "
-        label = (
-            f"{side_tag}Verse: {verse_key or '-'} | Word: {word_index if word_index is not None else '-'}"
-            f"{latch_tag} | Offset: {cur_offset:.3f}"
-        )
-        if page_xy is not None:
-            label += f" | Target: ({page_xy[0]:.2f}, {page_xy[1]:.2f})"
-        cv2.putText(
-            canvas,
-            label,
-            (16, h - 18),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.58,
-            (240, 240, 240),
-            2,
-        )
+        # 4. Status footer (optional — hidden in companion web dashboard where telemetry cards show these)
+        if self.show_hud_footer:
+            with self._lock:
+                cur_offset = self.y_offset
+            if gesture.latched_verse_key:
+                latch_state = "FINISHED" if gesture.ayah_just_finished else "LATCHED"
+                latch_tag = f" [{latch_state}:{gesture.latched_verse_key}]"
+            else:
+                latch_tag = ""
+            side_tag = ""
+            if spread_mode:
+                if active_side == "spine":
+                    side_tag = "SPINE | "
+                elif active_side in ("right", "left") and active_page_num is not None:
+                    side_tag = f"P{active_page_num} ({active_side[0].upper()}) | "
+            label = (
+                f"{side_tag}Verse: {verse_key or '-'} | Word: {word_index if word_index is not None else '-'}"
+                f"{latch_tag} | Offset: {cur_offset:.3f}"
+            )
+            if page_xy is not None:
+                label += f" | Target: ({page_xy[0]:.2f}, {page_xy[1]:.2f})"
+            cv2.putText(
+                canvas,
+                label,
+                (16, h - 18),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.58,
+                (240, 240, 240),
+                2,
+            )
         return canvas
 
     def _on_mouse(self, event: int, x: int, y: int, _flags: int, _param: Any) -> None:

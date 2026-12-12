@@ -21,27 +21,100 @@
       font-display: swap;
     }
 
-    :root {
-      --bg-page: #0b0f14;
-      --bg-panel: #121821;
-      --bg-elevated: #19222f;
-      --bg-input: #0e141c;
-      --border: #263244;
-      --border-strong: #374963;
-      --text-primary: #f8fafc;
-      --text-secondary: #cbd5e1;
-      --text-muted: #8b9bb4;
-      --accent: #2dd4bf;
-      --accent-soft: rgba(45, 212, 191, 0.16);
-      --gold: #fbbf24;
-      --gold-soft: rgba(251, 191, 36, 0.22);
+    :root,
+    [data-theme="emerald"] {
+      color-scheme: dark;
+      --bg-app: #0b1e17;
+      --bg-body-gradient: radial-gradient(circle at top center, #184736 0%, #0d241c 52%, #071410 100%);
+      --bg-card: #14392c;
+      --bg-panel-header: rgba(15, 44, 34, 0.58);
+      --bg-elevated: #1c4738;
+      --bg-elevated-hover: #235544;
+      --bg-input: #0f2c22;
+      --bg-mushaf: linear-gradient(180deg, #275040 0%, #1d4133 100%);
+      --mushaf-vignette: radial-gradient(ellipse at center, transparent 52%, rgba(5, 18, 13, 0.36) 100%);
+      --mushaf-inner-border: rgba(212, 175, 55, 0.25);
+      --mushaf-outer-border: rgba(212, 175, 55, 0.42);
+      --spine-shadow: rgba(4, 15, 11, 0.58);
+      --bg-translation: linear-gradient(145deg, #1b4435, #14372a);
+      --border: #2a5947;
+      --border-strong: #3b705b;
+      --border-hover: #4b836c;
+      --text-primary: #f5f1e6;
+      --text-secondary: #d7e3dc;
+      --text-muted: #9eb5aa;
+      --accent-gold: #cca94e;
+      --gold-light: #ecd48e;
+      --gold-soft: rgba(204, 169, 78, 0.18);
+      --cream: #eadec2;
+      --cream-hover: #f3e9d2;
+      --cream-ink: #123428;
+      --live: #5cd69b;
+      --live-soft: rgba(92, 214, 155, 0.16);
+      --live-ink: #9ae6b4;
       --danger: #f87171;
       --danger-soft: rgba(248, 113, 113, 0.16);
-      --info: #38bdf8;
-      --info-soft: rgba(56, 189, 248, 0.16);
+      --danger-ink: #fca5a5;
+      --info: #6ee7b7;
+      --info-soft: rgba(110, 231, 183, 0.16);
+      --info-ink: #a7f3d0;
+      --kbd-bg: rgba(11, 30, 23, 0.55);
+      --kbd-border: rgba(204, 169, 78, 0.35);
       --radius-lg: 16px;
       --radius-md: 10px;
-      --shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      --shadow: 0 14px 36px rgba(4, 14, 10, 0.5);
+
+      /* Legacy aliases */
+      --bg-page: var(--bg-app);
+      --bg-panel: var(--bg-card);
+      --accent: var(--accent-gold);
+      --gold: var(--accent-gold);
+    }
+
+    [data-theme="parchment"] {
+      color-scheme: light;
+      --bg-app: #fbf7ee;
+      --bg-body-gradient: radial-gradient(circle at top center, #fffdf8 0%, #fbf7ee 55%, #f1e9d6 100%);
+      --bg-card: #fffdf8;
+      --bg-panel-header: rgba(241, 233, 214, 0.72);
+      --bg-elevated: #f4ede0;
+      --bg-elevated-hover: #ebe1ce;
+      --bg-input: #faf5e9;
+      --bg-mushaf: linear-gradient(180deg, #fffdf7 0%, #f8f0df 100%);
+      --mushaf-vignette: radial-gradient(ellipse at center, transparent 56%, rgba(166, 131, 56, 0.11) 100%);
+      --mushaf-inner-border: rgba(178, 137, 45, 0.25);
+      --mushaf-outer-border: rgba(178, 137, 45, 0.45);
+      --spine-shadow: rgba(112, 86, 36, 0.2);
+      --bg-translation: linear-gradient(145deg, #f8f2e4, #f2ead8);
+      --border: #e1d4b7;
+      --border-strong: #c9b488;
+      --border-hover: #ad9563;
+      --text-primary: #1c2821;
+      --text-secondary: #3c5045;
+      --text-muted: #66786e;
+      --accent-gold: #a67c21;
+      --gold-light: #7c5a10;
+      --gold-soft: rgba(166, 124, 33, 0.14);
+      --cream: #15392c;
+      --cream-hover: #1d4b3a;
+      --cream-ink: #fbf7ee;
+      --live: #15803d;
+      --live-soft: rgba(21, 128, 61, 0.12);
+      --live-ink: #166534;
+      --danger: #b91c1c;
+      --danger-soft: rgba(185, 28, 28, 0.11);
+      --danger-ink: #991b1b;
+      --info: #0f766e;
+      --info-soft: rgba(15, 118, 110, 0.12);
+      --info-ink: #115e59;
+      --kbd-bg: rgba(255, 255, 255, 0.72);
+      --kbd-border: rgba(166, 124, 33, 0.35);
+      --shadow: 0 12px 32px rgba(72, 55, 22, 0.09);
+
+      --bg-page: var(--bg-app);
+      --bg-panel: var(--bg-card);
+      --accent: var(--accent-gold);
+      --gold: var(--accent-gold);
     }
 
     * {
@@ -52,14 +125,16 @@
 
     body {
       font-family: "Inter", system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at top right, #132030 0%, var(--bg-page) 55%);
+      background: var(--bg-body-gradient);
+      background-color: var(--bg-app);
       color: var(--text-primary);
       min-height: 100vh;
       line-height: 1.5;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
     .app-shell {
-      max-width: 1520px;
+      max-width: 1580px;
       margin: 0 auto;
       padding: 18px 22px 28px;
       display: flex;
@@ -75,7 +150,7 @@
       justify-content: space-between;
       gap: 12px;
       padding: 12px 18px;
-      background: var(--bg-panel);
+      background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
       box-shadow: var(--shadow);
@@ -91,8 +166,8 @@
       width: 38px;
       height: 38px;
       border-radius: 10px;
-      background: linear-gradient(135deg, #14b8a6, #0ea5e9);
-      color: #061216;
+      background: linear-gradient(135deg, var(--accent-gold), var(--cream));
+      color: var(--cream-ink);
       display: grid;
       place-items: center;
       font-weight: 700;
@@ -129,6 +204,17 @@
       color: var(--text-secondary);
     }
 
+    .theme-pill {
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .theme-pill:hover {
+      background: var(--bg-elevated-hover);
+      border-color: var(--accent-gold);
+    }
+
     .dot {
       width: 8px;
       height: 8px;
@@ -137,8 +223,8 @@
     }
 
     .dot.live {
-      background: var(--accent);
-      box-shadow: 0 0 10px var(--accent);
+      background: var(--live);
+      box-shadow: 0 0 10px var(--live);
     }
 
     .dot.error {
@@ -148,19 +234,19 @@
     /* Main two-column grid */
     .dashboard-grid {
       display: grid;
-      grid-template-columns: minmax(340px, 500px) minmax(0, 1fr);
+      grid-template-columns: minmax(320px, 430px) minmax(0, 1fr);
       gap: 18px;
       align-items: start;
     }
 
-    @media (max-width: 1080px) {
+    @media (max-width: 1099px) {
       .dashboard-grid {
         grid-template-columns: 1fr;
       }
     }
 
     .panel {
-      background: var(--bg-panel);
+      background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
       box-shadow: var(--shadow);
@@ -174,7 +260,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      background: rgba(25, 34, 47, 0.55);
+      background: var(--bg-panel-header);
     }
 
     .panel-title {
@@ -192,7 +278,7 @@
       padding: 16px 18px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
     }
 
     /* Playback Status Badge */
@@ -210,27 +296,27 @@
     }
 
     .status-IDLE {
-      background: rgba(148, 163, 184, 0.14);
-      color: #cbd5e1;
-      border-color: rgba(148, 163, 184, 0.35);
+      background: rgba(158, 181, 170, 0.14);
+      color: var(--text-secondary);
+      border-color: var(--border);
     }
 
     .status-AYAH_FLOW {
-      background: var(--accent-soft);
-      color: #5eead4;
-      border-color: rgba(45, 212, 191, 0.45);
+      background: var(--live-soft);
+      color: var(--live-ink);
+      border-color: rgba(92, 214, 155, 0.45);
     }
 
     .status-PAUSED {
       background: var(--gold-soft);
-      color: #fcd34d;
-      border-color: rgba(251, 191, 36, 0.45);
+      color: var(--gold-light);
+      border-color: rgba(204, 169, 78, 0.5);
     }
 
     .status-WORD_RESCUE {
       background: var(--info-soft);
-      color: #7dd3fc;
-      border-color: rgba(56, 189, 248, 0.5);
+      color: var(--info-ink);
+      border-color: rgba(110, 231, 183, 0.48);
     }
 
     .header-badges {
@@ -255,20 +341,20 @@
     }
 
     .detect-badge.detect-LOCKED {
-      color: #94a3b8;
-      border-color: rgba(148, 163, 184, 0.3);
+      color: var(--text-muted);
+      border-color: var(--border);
     }
 
     .detect-badge.detect-TURNING {
       background: var(--gold-soft);
-      color: #fcd34d;
-      border-color: rgba(251, 191, 36, 0.45);
+      color: var(--gold-light);
+      border-color: rgba(204, 169, 78, 0.5);
     }
 
     .detect-badge.detect-SETTLING {
       background: var(--info-soft);
-      color: #7dd3fc;
-      border-color: rgba(56, 189, 248, 0.5);
+      color: var(--info-ink);
+      border-color: rgba(110, 231, 183, 0.48);
     }
 
     /* Video Container */
@@ -276,9 +362,9 @@
       position: relative;
       border-radius: var(--radius-md);
       overflow: hidden;
-      background: #070a0e;
+      background: #081712;
       border: 1px solid var(--border-strong);
-      min-height: 240px;
+      min-height: 220px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -292,8 +378,8 @@
     }
 
     .video-stage.calibrating {
-      border-color: var(--gold);
-      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.25);
+      border-color: var(--accent-gold);
+      box-shadow: 0 0 0 2px rgba(204, 169, 78, 0.28);
     }
 
     .video-stage.calibrating img {
@@ -307,9 +393,9 @@
       right: 10px;
       padding: 8px 12px;
       border-radius: 8px;
-      background: rgba(11, 15, 20, 0.88);
-      border: 1px solid var(--gold);
-      color: #fde68a;
+      background: rgba(11, 30, 23, 0.9);
+      border: 1px solid var(--accent-gold);
+      color: #f3e3b4;
       font-size: 0.8rem;
       font-weight: 600;
       display: none;
@@ -348,7 +434,7 @@
 
     .telemetry-value {
       font-family: "JetBrains Mono", monospace;
-      font-size: 0.98rem;
+      font-size: 0.95rem;
       font-weight: 600;
       color: var(--text-primary);
     }
@@ -378,8 +464,8 @@
     }
 
     .btn:hover {
-      background: #222e3e;
-      border-color: #4b6283;
+      background: var(--bg-elevated-hover);
+      border-color: var(--border-hover);
     }
 
     .btn:active {
@@ -387,33 +473,139 @@
     }
 
     .btn-primary {
-      background: rgba(20, 184, 166, 0.18);
-      border-color: rgba(45, 212, 191, 0.5);
-      color: #5eead4;
+      background: var(--cream);
+      border-color: var(--cream);
+      color: var(--cream-ink);
     }
 
     .btn-primary:hover {
-      background: rgba(20, 184, 166, 0.28);
+      background: var(--cream-hover);
+      border-color: var(--cream-hover);
+    }
+
+    .btn-primary .kbd-hint {
+      background: rgba(18, 52, 40, 0.14);
+      border-color: rgba(18, 52, 40, 0.28);
+      color: var(--cream-ink);
+    }
+
+    [data-theme="parchment"] .btn-primary .kbd-hint {
+      background: rgba(251, 247, 238, 0.18);
+      border-color: rgba(251, 247, 238, 0.35);
+      color: var(--cream-ink);
     }
 
     .btn-danger {
       background: var(--danger-soft);
       border-color: rgba(248, 113, 113, 0.45);
-      color: #fca5a5;
+      color: var(--danger-ink);
     }
 
     .btn-danger:hover {
-      background: rgba(248, 113, 113, 0.25);
+      background: rgba(248, 113, 113, 0.24);
     }
 
     .btn-active {
       background: var(--gold-soft);
-      border-color: rgba(251, 191, 36, 0.6);
-      color: #fde68a;
+      border-color: var(--accent-gold);
+      color: var(--gold-light);
     }
 
     .btn-full {
       grid-column: 1 / -1;
+    }
+
+    .kbd-hint {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.68rem;
+      font-weight: 600;
+      line-height: 1.35;
+      background: var(--kbd-bg);
+      border: 1px solid var(--kbd-border);
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+
+    /* Collapsible Vision & Calibration Setup Accordion */
+    .setup-accordion {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      overflow: hidden;
+    }
+
+    .setup-summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--text-secondary);
+      user-select: none;
+      transition: background 0.15s ease;
+    }
+
+    .setup-summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .setup-summary:hover {
+      background: var(--bg-elevated-hover);
+    }
+
+    .setup-summary-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .setup-summary-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .setup-state-chip {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--live-soft);
+      color: var(--live-ink);
+      border: 1px solid rgba(92, 214, 155, 0.35);
+    }
+
+    .setup-state-chip.needs-cal {
+      background: var(--gold-soft);
+      color: var(--gold-light);
+      border-color: rgba(204, 169, 78, 0.45);
+    }
+
+    .setup-chevron {
+      transition: transform 0.18s ease;
+    }
+
+    .setup-accordion[open] .setup-chevron {
+      transform: rotate(180deg);
+    }
+
+    .setup-body {
+      padding: 12px 14px 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--bg-card);
     }
 
     /* Sliders */
@@ -421,7 +613,7 @@
       display: flex;
       flex-direction: column;
       gap: 14px;
-      padding: 14px;
+      padding: 12px 14px;
       background: var(--bg-elevated);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
@@ -444,13 +636,13 @@
 
     .slider-readout {
       font-family: "JetBrains Mono", monospace;
-      color: var(--accent);
+      color: var(--gold-light);
       font-size: 0.86rem;
     }
 
     input[type="range"] {
       width: 100%;
-      accent-color: var(--accent);
+      accent-color: var(--accent-gold);
       cursor: pointer;
     }
 
@@ -460,10 +652,10 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px 14px;
       padding: 14px 18px;
       border-bottom: 1px solid var(--border);
-      background: rgba(25, 34, 47, 0.55);
+      background: var(--bg-panel-header);
     }
 
     .control-group {
@@ -474,7 +666,7 @@
     }
 
     .control-label {
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.05em;
@@ -489,12 +681,12 @@
       border-radius: 8px;
       padding: 7px 10px;
       font-family: inherit;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: 600;
     }
 
     .input-page {
-      width: 74px;
+      width: 70px;
       text-align: center;
       font-family: "JetBrains Mono", monospace;
     }
@@ -502,6 +694,12 @@
     .btn-icon {
       padding: 7px 10px;
       min-width: 36px;
+    }
+
+    .btn-nav-page {
+      padding: 7px 10px;
+      font-size: 0.8rem;
+      gap: 6px;
     }
 
     .segmented {
@@ -527,8 +725,8 @@
     }
 
     .seg-btn.active {
-      background: var(--accent);
-      color: #06211e;
+      background: var(--cream);
+      color: var(--cream-ink);
     }
 
     .btn-compact {
@@ -536,22 +734,77 @@
       font-size: 0.8rem;
     }
 
-    .btn-spread.active {
-      background: rgba(20, 184, 166, 0.2);
-      border-color: rgba(45, 212, 191, 0.55);
-      color: #5eead4;
+    .btn-spread.active,
+    .btn-layout-toggle.active {
+      background: var(--gold-soft);
+      border-color: var(--accent-gold);
+      color: var(--gold-light);
     }
 
     .spread-badge {
       font-family: "JetBrains Mono", monospace;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 600;
       padding: 4px 10px;
       border-radius: 999px;
       background: var(--bg-input);
       border: 1px solid var(--border-strong);
-      color: var(--accent);
+      color: var(--gold-light);
       white-space: nowrap;
+    }
+
+    /* Decorative Surah & Juz Context Header Bar */
+    .mushaf-context-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(90deg, var(--gold-soft), transparent 45%, var(--gold-soft));
+    }
+
+    .context-surah-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ornament-diamond {
+      width: 9px;
+      height: 9px;
+      transform: rotate(45deg);
+      border: 1.5px solid var(--accent-gold);
+      background: var(--gold-soft);
+      flex-shrink: 0;
+    }
+
+    .context-surah-name {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: 0.01em;
+    }
+
+    .context-meta-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .juz-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 11px;
+      border-radius: 999px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: var(--gold-soft);
+      color: var(--gold-light);
+      border: 1px solid rgba(204, 169, 78, 0.42);
     }
 
     .page-divider {
@@ -588,95 +841,200 @@
       color: var(--text-secondary);
     }
 
-    /* Arabic Mushaf Display */
+    /* Arabic Mushaf Display with Illuminated Framing */
     .mushaf-stage {
-      background: #0d131b;
-      border: 1px solid var(--border);
+      position: relative;
+      background: var(--bg-mushaf);
+      border: 1px solid var(--mushaf-outer-border);
       border-radius: var(--radius-md);
-      padding: 24px 26px;
-      min-height: 330px;
-      max-height: 520px;
+      padding: 24px 28px;
+      min-height: 360px;
+      max-height: 68vh;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 16px;
+      box-shadow: inset 0 0 42px rgba(0, 0, 0, 0.14);
+    }
+
+    .mushaf-stage::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--mushaf-vignette);
+      pointer-events: none;
+      border-radius: inherit;
+    }
+
+    .mushaf-stage::after {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border: 1px solid var(--mushaf-inner-border);
+      border-radius: calc(var(--radius-md) - 4px);
+      pointer-events: none;
     }
 
     .mushaf-meta {
+      position: relative;
+      z-index: 1;
       display: flex;
       justify-content: space-between;
       align-items: center;
       padding-bottom: 10px;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid var(--mushaf-inner-border);
       font-size: 0.82rem;
-      color: var(--text-muted);
+      color: var(--text-secondary);
     }
 
     .mushaf-text {
+      position: relative;
+      z-index: 1;
       direction: rtl;
       text-align: right;
       font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
-      font-size: clamp(1.85rem, 2.5vw, 2.45rem);
-      line-height: 2.2;
-      color: #f8fafc;
-      word-spacing: 0.12em;
+      font-size: clamp(1.8rem, 2.25vw, 2.35rem);
+      line-height: 2.35;
+      color: var(--text-primary);
+      word-spacing: 0.18em;
+    }
+
+    /* Side-by-Side Open Book Spread Layout */
+    .mushaf-book-spread {
+      direction: ltr;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .mushaf-page-col {
+      direction: rtl;
+      text-align: right;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mushaf-page-col.page-right {
+      order: 1;
+    }
+
+    .mushaf-page-col.page-left {
+      order: 2;
+    }
+
+    .mushaf-page-folio {
+      direction: ltr;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--gold-light);
+      padding-bottom: 6px;
+      border-bottom: 1px dashed var(--mushaf-inner-border);
+    }
+
+    .mushaf-page-verses {
+      direction: rtl;
+      text-align: right;
+      font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
+      font-size: clamp(1.62rem, 1.9vw, 2.15rem);
+      line-height: 2.35;
+      word-spacing: 0.18em;
+    }
+
+    @media (min-width: 1100px) {
+      .mushaf-book-spread:not(.is-stacked) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 0;
+        align-items: start;
+      }
+
+      .mushaf-book-spread:not(.is-stacked) .mushaf-page-col.page-left {
+        order: 1;
+        padding: 4px 26px 8px 6px;
+        border-right: 1px solid rgba(212, 175, 55, 0.34);
+        box-shadow: inset -22px 0 28px -20px var(--spine-shadow);
+      }
+
+      .mushaf-book-spread:not(.is-stacked) .mushaf-page-col.page-right {
+        order: 2;
+        padding: 4px 6px 8px 26px;
+        box-shadow: inset 22px 0 28px -20px var(--spine-shadow);
+      }
     }
 
     .verse-block {
       display: inline;
       direction: rtl;
       font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
-      line-height: 2.2;
+      line-height: 2.35;
       padding: 4px 6px;
       border-radius: 10px;
       transition: background-color 0.18s ease, box-shadow 0.18s ease;
     }
 
     .verse-block.is-active-verse {
-      background: rgba(45, 212, 191, 0.11);
-      box-shadow: inset 0 0 0 1px rgba(45, 212, 191, 0.35);
+      background: rgba(204, 169, 78, 0.14);
+      box-shadow: inset 0 0 0 1px rgba(204, 169, 78, 0.42);
     }
 
     .word-token {
       display: inline-block;
       direction: rtl;
       font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
-      line-height: 2.2;
-      padding: 0 5px;
-      margin: 0 1px;
+      line-height: 2.35;
+      padding: 1px 6px;
+      margin: 0 2px;
       border-radius: 8px;
-      transition: background-color 0.08s ease, color 0.08s ease, transform 0.08s ease;
+      cursor: pointer;
+      transition: background-color 0.1s ease, color 0.1s ease, transform 0.08s ease;
+    }
+
+    .word-token:hover {
+      background: var(--gold-soft);
     }
 
     .word-token.is-active-word {
-      background: var(--gold);
-      color: #0b0f14;
+      background: var(--accent-gold);
+      color: var(--cream-ink);
       font-weight: 700;
-      box-shadow: 0 0 18px rgba(251, 191, 36, 0.48);
+      box-shadow: 0 0 18px rgba(204, 169, 78, 0.48);
       transform: translateY(-2px);
     }
 
+    [data-theme="parchment"] .word-token.is-active-word {
+      color: #fffdf8;
+      box-shadow: 0 2px 12px rgba(166, 124, 33, 0.35);
+    }
+
     .word-token.is-hover-secondary {
-      background: rgba(56, 189, 248, 0.28);
-      color: #e0f2fe;
-      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.6);
+      background: rgba(110, 231, 183, 0.22);
+      color: var(--text-primary);
+      box-shadow: inset 0 0 0 1px rgba(110, 231, 183, 0.55);
     }
 
     .ayah-marker {
       display: inline-block;
       margin: 0 6px;
       font-size: 0.72em;
-      color: var(--gold);
+      color: var(--gold-light);
       font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
-      line-height: 2.2;
+      line-height: 2.35;
       user-select: none;
     }
 
     /* Synchronized Translation Card */
     .translation-card {
-      background: linear-gradient(145deg, #172130, #121923);
+      background: var(--bg-translation);
       border: 1px solid var(--border-strong);
-      border-left: 4px solid var(--accent);
+      border-left: 4px solid var(--accent-gold);
       border-radius: var(--radius-md);
       padding: 16px 20px;
       display: flex;
@@ -698,20 +1056,21 @@
       font-weight: 600;
       padding: 3px 10px;
       border-radius: 999px;
-      background: var(--accent-soft);
-      color: #5eead4;
-      border: 1px solid rgba(45, 212, 191, 0.4);
+      background: var(--gold-soft);
+      color: var(--gold-light);
+      border: 1px solid rgba(204, 169, 78, 0.45);
     }
 
     .translator-label {
       font-size: 0.78rem;
       font-weight: 600;
-      color: var(--text-muted);
+      color: var(--gold-light);
+      font-style: italic;
     }
 
     .translation-body {
-      font-size: 1.08rem;
-      line-height: 1.7;
+      font-size: 1.06rem;
+      line-height: 1.72;
       color: var(--text-primary);
     }
 
@@ -727,6 +1086,7 @@
 
     .toast-msg {
       color: var(--text-secondary);
+      text-align: right;
     }
   </style>
 </head>
@@ -745,6 +1105,10 @@
       </div>
 
       <div class="connection-bar">
+        <button class="pill theme-pill" id="btnThemeToggle" type="button" title="Switch Emerald / Parchment theme">
+          <i data-lucide="sun-moon" style="width: 14px; height: 14px;"></i>
+          <span id="themeToggleLabel">Parchment</span>
+        </button>
         <span class="pill" id="ssePill">
           <span class="dot" id="sseDot"></span>
           <span id="sseLabel">Connecting SSE…</span>
@@ -795,41 +1159,57 @@
           </div>
 
           <div class="action-grid">
-            <button class="btn btn-primary" id="btnReplay" type="button">
+            <button class="btn btn-primary" id="btnReplay" type="button" title="Replay or stop current ayah (Space)">
               <i data-lucide="rotate-ccw" style="width: 16px; height: 16px;"></i>
               <span>Replay Ayah</span>
+              <kbd class="kbd-hint">Space</kbd>
             </button>
             <button class="btn btn-danger" id="btnStop" type="button">
               <i data-lucide="square" style="width: 16px; height: 16px;"></i>
               <span>Stop Audio</span>
             </button>
-            <button class="btn" id="btnRecalibrate" type="button">
-              <i data-lucide="crosshair" style="width: 16px; height: 16px;"></i>
-              <span>Recalibrate Corners</span>
-            </button>
-            <button class="btn" id="btnAutoPageDetect" type="button" aria-pressed="true">
+            <button class="btn btn-full" id="btnAutoPageDetect" type="button" aria-pressed="true">
               <i data-lucide="eye" style="width: 16px; height: 16px;"></i>
               <span>Auto-Detect Page</span>
             </button>
           </div>
 
-          <div class="sliders-box">
-            <div class="slider-row">
-              <div class="slider-header">
-                <label for="dwellSlider">Dwell / Freeze Speed (s)</label>
-                <span class="slider-readout" id="dwellValue">0.50 s</span>
-              </div>
-              <input id="dwellSlider" type="range" min="0.10" max="2.00" step="0.05" value="0.50" />
-            </div>
+          <details class="setup-accordion" id="setupAccordion">
+            <summary class="setup-summary">
+              <span class="setup-summary-left">
+                <i data-lucide="sliders-horizontal" style="width: 15px; height: 15px;"></i>
+                <span>Vision &amp; Calibration Setup</span>
+              </span>
+              <span class="setup-summary-right">
+                <span class="setup-state-chip" id="setupCalChip">Ready</span>
+                <i data-lucide="chevron-down" class="setup-chevron" style="width: 15px; height: 15px;"></i>
+              </span>
+            </summary>
+            <div class="setup-body">
+              <button class="btn" id="btnRecalibrate" type="button">
+                <i data-lucide="crosshair" style="width: 16px; height: 16px;"></i>
+                <span>Recalibrate Corners</span>
+              </button>
 
-            <div class="slider-row">
-              <div class="slider-header">
-                <label for="yOffsetSlider">Vertical Y-Offset</label>
-                <span class="slider-readout" id="yOffsetValue">0.060</span>
+              <div class="sliders-box">
+                <div class="slider-row">
+                  <div class="slider-header">
+                    <label for="dwellSlider">Dwell / Freeze Speed (s)</label>
+                    <span class="slider-readout" id="dwellValue">0.50 s</span>
+                  </div>
+                  <input id="dwellSlider" type="range" min="0.10" max="2.00" step="0.05" value="0.50" />
+                </div>
+
+                <div class="slider-row">
+                  <div class="slider-header">
+                    <label for="yOffsetSlider">Vertical Y-Offset</label>
+                    <span class="slider-readout" id="yOffsetValue">0.060</span>
+                  </div>
+                  <input id="yOffsetSlider" type="range" min="0.000" max="0.250" step="0.005" value="0.060" />
+                </div>
               </div>
-              <input id="yOffsetSlider" type="range" min="0.000" max="0.250" step="0.005" value="0.060" />
             </div>
-          </div>
+          </details>
 
           <div class="toast-bar">
             <span>Status</span>
@@ -843,13 +1223,15 @@
         <div class="reader-toolbar">
           <div class="control-group">
             <span class="control-label">Page</span>
-            <button class="btn btn-icon" id="btnPrevPage" type="button" title="Previous Page">
-              <i data-lucide="chevron-left" style="width: 16px; height: 16px;"></i>
+            <button class="btn btn-nav-page" id="btnPrevPage" type="button" title="Previous Page / Spread (ArrowRight)">
+              <span>Prev</span>
+              <kbd class="kbd-hint">→</kbd>
             </button>
             <input id="pageInput" class="input-control input-page" type="number" min="1" max="604" value="1" />
             <button class="btn btn-icon" id="btnGoPage" type="button" title="Go to Page">Go</button>
-            <button class="btn btn-icon" id="btnNextPage" type="button" title="Next Page">
-              <i data-lucide="chevron-right" style="width: 16px; height: 16px;"></i>
+            <button class="btn btn-nav-page" id="btnNextPage" type="button" title="Next Page / Spread (ArrowLeft)">
+              <kbd class="kbd-hint">←</kbd>
+              <span>Next</span>
             </button>
             <span class="spread-badge" id="spreadLabel">Spread: Pages 1 – 2</span>
           </div>
@@ -860,6 +1242,11 @@
               <i data-lucide="book-open" style="width: 14px; height: 14px;"></i>
               <span>Two-Page Spread</span>
             </button>
+            <button class="btn btn-compact btn-layout-toggle active" id="btnLayoutToggle" type="button"
+              aria-pressed="true" title="Switch between side-by-side Book Spread and Stacked pages">
+              <i data-lucide="columns-2" style="width: 14px; height: 14px;"></i>
+              <span id="layoutToggleLabel">Book Spread</span>
+            </button>
           </div>
 
           <div class="control-group">
@@ -868,7 +1255,7 @@
           </div>
 
           <div class="control-group">
-            <span class="control-label">Translation</span>
+            <span class="control-label">Translation <kbd class="kbd-hint" title="Press T to toggle">T</kbd></span>
             <div class="segmented" role="group" aria-label="Translation Toggle">
               <button class="seg-btn active" data-translation="20" type="button">
                 Saheeh Intl
@@ -877,6 +1264,16 @@
                 Abdel Haleem
               </button>
             </div>
+          </div>
+        </div>
+
+        <div class="mushaf-context-bar" id="mushafContextBar">
+          <div class="context-surah-group">
+            <span class="ornament-diamond" aria-hidden="true"></span>
+            <span class="context-surah-name" id="surahContextLabel">Surah Al-Fatihah</span>
+          </div>
+          <div class="context-meta-group">
+            <span class="juz-pill" id="juzContextLabel">Juz 1</span>
           </div>
         </div>
 
@@ -897,7 +1294,7 @@
               <span class="translator-label" id="translatorName">Saheeh International</span>
             </div>
             <p class="translation-body" id="translationBody">
-              Point at any verse on your Mushaf or press Replay Ayah to follow along.
+              Point at any verse or tap any word in the Mushaf to hear recitation.
             </p>
           </article>
         </div>
@@ -915,6 +1312,8 @@
     ];
 
     const ui = {
+      btnThemeToggle: document.getElementById("btnThemeToggle"),
+      themeToggleLabel: document.getElementById("themeToggleLabel"),
       sseDot: document.getElementById("sseDot"),
       sseLabel: document.getElementById("sseLabel"),
       calLabel: document.getElementById("calLabel"),
@@ -932,6 +1331,8 @@
       btnStop: document.getElementById("btnStop"),
       btnRecalibrate: document.getElementById("btnRecalibrate"),
       btnAutoPageDetect: document.getElementById("btnAutoPageDetect"),
+      setupAccordion: document.getElementById("setupAccordion"),
+      setupCalChip: document.getElementById("setupCalChip"),
       dwellSlider: document.getElementById("dwellSlider"),
       dwellValue: document.getElementById("dwellValue"),
       yOffsetSlider: document.getElementById("yOffsetSlider"),
@@ -943,8 +1344,12 @@
       pageInput: document.getElementById("pageInput"),
       spreadLabel: document.getElementById("spreadLabel"),
       btnSpreadToggle: document.getElementById("btnSpreadToggle"),
+      btnLayoutToggle: document.getElementById("btnLayoutToggle"),
+      layoutToggleLabel: document.getElementById("layoutToggleLabel"),
       reciterSelect: document.getElementById("reciterSelect"),
       translationBtns: Array.from(document.querySelectorAll("[data-translation]")),
+      surahContextLabel: document.getElementById("surahContextLabel"),
+      juzContextLabel: document.getElementById("juzContextLabel"),
       mushafStage: document.getElementById("mushafStage"),
       pageTitle: document.getElementById("pageTitle"),
       verseCountLabel: document.getElementById("verseCountLabel"),
@@ -954,6 +1359,27 @@
       translationBody: document.getElementById("translationBody"),
     };
 
+    const STORAGE_KEYS = {
+      theme: "iqralens_theme",
+      spreadLayout: "iqralens_spread_layout",
+    };
+
+    function readStorage(key, fallback) {
+      try {
+        return window.localStorage.getItem(key) || fallback;
+      } catch (_err) {
+        return fallback;
+      }
+    }
+
+    function writeStorage(key, value) {
+      try {
+        window.localStorage.setItem(key, value);
+      } catch (_err) {
+        // Ignore storage errors in restricted contexts
+      }
+    }
+
     const clientState = {
       renderedPageVersion: -1,
       verses: [],
@@ -962,7 +1388,37 @@
       editingPage: false,
       lastScrolledVerseKey: null,
       latestPayload: null,
+      theme: readStorage(STORAGE_KEYS.theme, "emerald") === "parchment" ? "parchment" : "emerald",
+      spreadLayout: readStorage(STORAGE_KEYS.spreadLayout, "book") === "stacked" ? "stacked" : "book",
+      prevCalibrated: null,
+      prevCalibrating: null,
     };
+
+    function applyTheme(theme) {
+      const next = theme === "parchment" ? "parchment" : "emerald";
+      clientState.theme = next;
+      document.documentElement.setAttribute("data-theme", next);
+      ui.themeToggleLabel.textContent = next === "parchment" ? "Parchment" : "Emerald";
+      ui.btnThemeToggle.setAttribute(
+        "aria-label",
+        next === "parchment" ? "Theme: Parchment (click for Emerald)" : "Theme: Emerald (click for Parchment)"
+      );
+      writeStorage(STORAGE_KEYS.theme, next);
+    }
+
+    function applySpreadLayoutUI(spreadMode) {
+      const isBook = clientState.spreadLayout === "book";
+      ui.btnLayoutToggle.style.display = spreadMode ? "inline-flex" : "none";
+      ui.btnLayoutToggle.classList.toggle("active", isBook);
+      ui.btnLayoutToggle.setAttribute("aria-pressed", isBook ? "true" : "false");
+      ui.layoutToggleLabel.textContent = isBook ? "Book Spread" : "Stacked";
+      const bookEl = document.getElementById("mushafBookSpread");
+      if (bookEl) {
+        bookEl.classList.toggle("is-stacked", !isBook);
+      }
+    }
+
+    applyTheme(clientState.theme);
 
     function toArabicDigits(num) {
       const digits = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
@@ -1002,6 +1458,7 @@
           wSpan.className = "word-token";
           wSpan.dataset.verseKey = verse.verse_key;
           wSpan.dataset.wordIndex = String(w.word_index);
+          wSpan.title = `Click to recite from ${verse.verse_key} (word #${w.word_index})`;
           wSpan.textContent = formatUthmaniText(w.text_uthmani);
           vSpan.appendChild(wSpan);
           vSpan.appendChild(document.createTextNode(" "));
@@ -1018,13 +1475,51 @@
       return vSpan;
     }
 
-    function createPageDivider(pageNum) {
-      const div = document.createElement("div");
-      div.className = "page-divider";
-      const label = document.createElement("span");
-      label.textContent = `Page ${pageNum}`;
-      div.appendChild(label);
-      return div;
+    function buildPageColumn(pageNum, verses, sideClass, sideLabel) {
+      const col = document.createElement("div");
+      col.className = `mushaf-page-col ${sideClass}`;
+
+      const folio = document.createElement("div");
+      folio.className = "mushaf-page-folio";
+      const pageSpan = document.createElement("span");
+      pageSpan.textContent = `Page ${pageNum}`;
+      const sideSpan = document.createElement("span");
+      sideSpan.textContent = `${sideLabel} • ${verses.length} verses`;
+      folio.appendChild(pageSpan);
+      folio.appendChild(sideSpan);
+      col.appendChild(folio);
+
+      const versesWrap = document.createElement("div");
+      versesWrap.className = "mushaf-page-verses";
+      versesWrap.dir = "rtl";
+      versesWrap.lang = "ar";
+      if (verses.length === 0) {
+        versesWrap.textContent = `No verses loaded for Page ${pageNum}.`;
+      } else {
+        verses.forEach((verse) => versesWrap.appendChild(buildVerseElement(verse)));
+      }
+      col.appendChild(versesWrap);
+      return col;
+    }
+
+    function updateMushafContextHeader(state) {
+      const surahNames = Array.isArray(state.surah_names) ? state.surah_names.filter(Boolean) : [];
+      if (surahNames.length > 0) {
+        ui.surahContextLabel.textContent = `Surah ${surahNames.join(" • ")}`;
+      } else if (state.page_name) {
+        ui.surahContextLabel.textContent = state.page_name;
+      } else {
+        ui.surahContextLabel.textContent = "Al-Qur'an Al-Kareem";
+      }
+
+      const juzNums = Array.isArray(state.juz_numbers) && state.juz_numbers.length > 0
+        ? state.juz_numbers
+        : (state.juz_number != null ? [state.juz_number] : [1]);
+      if (juzNums.length > 1) {
+        ui.juzContextLabel.textContent = `Juz ${juzNums[0]} – ${juzNums[juzNums.length - 1]}`;
+      } else {
+        ui.juzContextLabel.textContent = `Juz ${juzNums[0]}`;
+      }
     }
 
     function renderMushafVerses(verses, state) {
@@ -1054,11 +1549,15 @@
           (v) => Number(v.page_number) === Number(leftPage)
         );
 
-        frag.appendChild(createPageDivider(rightPage));
-        rightVerses.forEach((verse) => frag.appendChild(buildVerseElement(verse)));
-
-        frag.appendChild(createPageDivider(leftPage));
-        leftVerses.forEach((verse) => frag.appendChild(buildVerseElement(verse)));
+        const bookSpread = document.createElement("div");
+        bookSpread.id = "mushafBookSpread";
+        bookSpread.className = "mushaf-book-spread";
+        if (clientState.spreadLayout === "stacked") {
+          bookSpread.classList.add("is-stacked");
+        }
+        bookSpread.appendChild(buildPageColumn(leftPage, leftVerses, "page-left", "Left Page"));
+        bookSpread.appendChild(buildPageColumn(rightPage, rightVerses, "page-right", "Right Page"));
+        frag.appendChild(bookSpread);
       } else {
         clientState.verses.forEach((verse) => frag.appendChild(buildVerseElement(verse)));
       }
@@ -1156,6 +1655,9 @@
       const rightPage = state.right_page || state.page_number || 1;
       const leftPage = state.left_page;
 
+      updateMushafContextHeader(state);
+      applySpreadLayoutUI(spreadMode);
+
       ui.btnSpreadToggle.classList.toggle("active", spreadMode);
       ui.btnSpreadToggle.setAttribute("aria-pressed", spreadMode ? "true" : "false");
       if (spreadMode && leftPage != null) {
@@ -1213,6 +1715,30 @@
           ? "Calibrated"
           : "Uncalibrated";
 
+      const isCalibrated = Boolean(state.calibrated);
+      ui.setupCalChip.textContent = isCalibrating
+        ? `Calibrating (${state.pending_corners || 0}/4)`
+        : isCalibrated
+          ? "Calibrated"
+          : "Needs Setup";
+      ui.setupCalChip.classList.toggle("needs-cal", !isCalibrated || isCalibrating);
+
+      if (clientState.prevCalibrated === null) {
+        if (!isCalibrated || isCalibrating) {
+          ui.setupAccordion.open = true;
+        }
+      } else {
+        if (isCalibrating && !clientState.prevCalibrating) {
+          ui.setupAccordion.open = true;
+        } else if (!isCalibrated && clientState.prevCalibrated) {
+          ui.setupAccordion.open = true;
+        } else if (!isCalibrating && clientState.prevCalibrating && isCalibrated) {
+          ui.setupAccordion.open = false;
+        }
+      }
+      clientState.prevCalibrated = isCalibrated;
+      clientState.prevCalibrating = isCalibrating;
+
       const autoDetect = state.auto_page_detect !== false;
       ui.btnAutoPageDetect.classList.toggle("btn-active", autoDetect);
       ui.btnAutoPageDetect.setAttribute("aria-pressed", autoDetect ? "true" : "false");
@@ -1252,6 +1778,33 @@
     }
 
     // Event bindings
+    ui.btnThemeToggle.addEventListener("click", () => {
+      applyTheme(clientState.theme === "emerald" ? "parchment" : "emerald");
+    });
+
+    ui.btnLayoutToggle.addEventListener("click", () => {
+      clientState.spreadLayout = clientState.spreadLayout === "book" ? "stacked" : "book";
+      writeStorage(STORAGE_KEYS.spreadLayout, clientState.spreadLayout);
+      const spreadMode = Boolean(clientState.latestPayload && clientState.latestPayload.spread_mode);
+      applySpreadLayoutUI(spreadMode);
+    });
+
+    ui.mushafText.addEventListener("click", (evt) => {
+      const token = evt.target.closest(".word-token");
+      if (!token) return;
+      const vk = token.dataset.verseKey;
+      const wi = Number(token.dataset.wordIndex);
+      if (!vk || !Number.isFinite(wi)) return;
+      ui.statusMessage.textContent = `Reciting ${vk} (word #${wi})…`;
+      apiPost("/api/action", {
+        action: "play_from_word",
+        verse_key: vk,
+        word_index: wi,
+      })
+        .then(applyState)
+        .catch(() => { });
+    });
+
     ui.btnReplay.addEventListener("click", () => apiPost("/api/action", { action: "replay" }).then(applyState).catch(() => { }));
     ui.btnStop.addEventListener("click", () => apiPost("/api/action", { action: "stop" }).then(applyState).catch(() => { }));
     ui.btnRecalibrate.addEventListener("click", () => apiPost("/api/action", { action: "recalibrate" }).then(applyState).catch(() => { }));
@@ -1340,6 +1893,39 @@
         const tid = Number(btn.dataset.translation);
         apiPost("/api/settings", { translation_id: tid }).then(applyState).catch(() => { });
       });
+    });
+
+    // Global keyboard shortcuts (ignoring inputs/selects)
+    document.addEventListener("keydown", (evt) => {
+      if (evt.ctrlKey || evt.metaKey || evt.altKey) return;
+      const target = evt.target;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (evt.code === "Space" || evt.key === " ") {
+        evt.preventDefault();
+        const pb = clientState.latestPayload && clientState.latestPayload.playback_state;
+        const nextAction = pb === "AYAH_FLOW" || pb === "WORD_RESCUE" ? "stop" : "replay";
+        apiPost("/api/action", { action: nextAction }).then(applyState).catch(() => { });
+      } else if (evt.key === "ArrowLeft") {
+        evt.preventDefault();
+        stepPage(1);
+      } else if (evt.key === "ArrowRight") {
+        evt.preventDefault();
+        stepPage(-1);
+      } else if (evt.key === "t" || evt.key === "T") {
+        evt.preventDefault();
+        const currentTid = Number((clientState.latestPayload && clientState.latestPayload.translation_id) || 20);
+        const nextTid = currentTid === 20 ? 85 : 20;
+        apiPost("/api/settings", { translation_id: nextTid }).then(applyState).catch(() => { });
+      }
     });
 
     // Initial load + real-time SSE stream (~12.5 Hz)
