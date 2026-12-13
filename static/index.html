@@ -932,767 +932,767 @@
       order: 1;
     }
 
-      .mushaf-book-spread .page-divider {
+    .mushaf-book-spread .page-divider {
+      order: 2;
+    }
+
+    .mushaf-page-col.page-left {
+      order: 3;
+    }
+
+    .mushaf-page-folio {
+      direction: ltr;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--gold-light);
+      padding-bottom: 4px;
+    }
+
+    .mushaf-page-verses {
+      direction: rtl;
+      text-align: right;
+      font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
+      font-size: clamp(1.62rem, 1.9vw, 2.15rem);
+      line-height: 2.35;
+      word-spacing: 0.18em;
+    }
+
+    @media (min-width: 1100px) {
+      .mushaf-book-spread:not(.is-stacked) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 0;
+        align-items: stretch;
+      }
+
+      .mushaf-book-spread:not(.is-stacked) .page-divider {
+        display: none;
+      }
+
+      .mushaf-book-spread:not(.is-stacked) .mushaf-page-col.page-left {
+        order: 1;
+        padding: 4px 26px 8px 6px;
+        border-right: 1px solid rgba(212, 175, 55, 0.34);
+        box-shadow: inset -22px 0 28px -20px var(--spine-shadow);
+      }
+
+      .mushaf-book-spread:not(.is-stacked) .mushaf-page-col.page-right {
         order: 2;
+        padding: 4px 6px 8px 26px;
+        box-shadow: inset 22px 0 28px -20px var(--spine-shadow);
       }
+    }
 
-      .mushaf-page-col.page-left {
-        order: 3;
-      }
+    .verse-block {
+      display: inline;
+      direction: rtl;
+      font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
+      line-height: 2.35;
+      padding: 4px 6px;
+      border-radius: 10px;
+      transition: background-color 0.18s ease, box-shadow 0.18s ease;
+    }
 
-      .mushaf-page-folio {
-        direction: ltr;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.72rem;
-        font-weight: 600;
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
-        color: var(--gold-light);
-        padding-bottom: 4px;
-      }
+    .verse-block.is-active-verse {
+      background: rgba(204, 169, 78, 0.14);
+      box-shadow: inset 0 0 0 1px rgba(204, 169, 78, 0.42);
+    }
 
-      .mushaf-page-verses {
-        direction: rtl;
-        text-align: right;
-        font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
-        font-size: clamp(1.62rem, 1.9vw, 2.15rem);
-        line-height: 2.35;
-        word-spacing: 0.18em;
-      }
+    .word-token {
+      display: inline-block;
+      direction: rtl;
+      font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
+      line-height: 2.35;
+      padding: 1px 6px;
+      margin: 0 2px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.1s ease, color 0.1s ease, transform 0.08s ease;
+    }
 
-      @media (min-width: 1100px) {
-        .mushaf-book-spread:not(.is-stacked) {
-          display: grid;
-          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-          gap: 0;
-          align-items: stretch;
-        }
+    .word-token:hover {
+      background: var(--gold-soft);
+    }
 
-        .mushaf-book-spread:not(.is-stacked) .page-divider {
-          display: none;
-        }
+    .word-token.is-active-word {
+      background: var(--accent-gold);
+      color: var(--cream-ink);
+      font-weight: 700;
+      box-shadow: 0 0 18px rgba(204, 169, 78, 0.48);
+      transform: translateY(-2px);
+    }
 
-        .mushaf-book-spread:not(.is-stacked) .mushaf-page-col.page-left {
-          order: 1;
-          padding: 4px 26px 8px 6px;
-          border-right: 1px solid rgba(212, 175, 55, 0.34);
-          box-shadow: inset -22px 0 28px -20px var(--spine-shadow);
-        }
+    [data-theme="light"] .word-token.is-active-word,
+    [data-theme="parchment"] .word-token.is-active-word {
+      color: #fffdf8;
+      box-shadow: 0 2px 12px rgba(169, 125, 45, 0.35);
+    }
 
-        .mushaf-book-spread:not(.is-stacked) .mushaf-page-col.page-right {
-          order: 2;
-          padding: 4px 6px 8px 26px;
-          box-shadow: inset 22px 0 28px -20px var(--spine-shadow);
-        }
-      }
+    .word-token.is-hover-secondary {
+      background: rgba(110, 231, 183, 0.22);
+      color: var(--text-primary);
+      box-shadow: inset 0 0 0 1px rgba(110, 231, 183, 0.55);
+    }
 
-      .verse-block {
-        display: inline;
-        direction: rtl;
-        font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
-        line-height: 2.35;
-        padding: 4px 6px;
-        border-radius: 10px;
-        transition: background-color 0.18s ease, box-shadow 0.18s ease;
-      }
+    .ayah-marker {
+      display: inline-block;
+      margin: 0 6px;
+      font-size: 0.72em;
+      color: var(--gold-light);
+      font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
+      line-height: 2.35;
+      user-select: none;
+    }
 
-      .verse-block.is-active-verse {
-        background: rgba(204, 169, 78, 0.14);
-        box-shadow: inset 0 0 0 1px rgba(204, 169, 78, 0.42);
-      }
+    /* Synchronized Translation Card */
+    .translation-card {
+      background: var(--bg-translation);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--accent-gold);
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
 
-      .word-token {
-        display: inline-block;
-        direction: rtl;
-        font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
-        line-height: 2.35;
-        padding: 1px 6px;
-        margin: 0 2px;
-        border-radius: 8px;
-        cursor: pointer;
-        transition: background-color 0.1s ease, color 0.1s ease, transform 0.08s ease;
-      }
+    .translation-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
 
-      .word-token:hover {
-        background: var(--gold-soft);
-      }
+    .verse-chip {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--gold-soft);
+      color: var(--gold-light);
+      border: 1px solid rgba(204, 169, 78, 0.45);
+    }
 
-      .word-token.is-active-word {
-        background: var(--accent-gold);
-        color: var(--cream-ink);
-        font-weight: 700;
-        box-shadow: 0 0 18px rgba(204, 169, 78, 0.48);
-        transform: translateY(-2px);
-      }
+    .translator-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--gold-light);
+      font-style: italic;
+    }
 
-      [data-theme="light"] .word-token.is-active-word,
-      [data-theme="parchment"] .word-token.is-active-word {
-        color: #fffdf8;
-        box-shadow: 0 2px 12px rgba(169, 125, 45, 0.35);
-      }
+    .translation-body {
+      font-size: 1.06rem;
+      line-height: 1.72;
+      color: var(--text-primary);
+    }
 
-      .word-token.is-hover-secondary {
-        background: rgba(110, 231, 183, 0.22);
-        color: var(--text-primary);
-        box-shadow: inset 0 0 0 1px rgba(110, 231, 183, 0.55);
-      }
+    .toast-bar {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 4px;
+    }
 
-      .ayah-marker {
-        display: inline-block;
-        margin: 0 6px;
-        font-size: 0.72em;
-        color: var(--gold-light);
-        font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
-        line-height: 2.35;
-        user-select: none;
-      }
+    .toast-msg {
+      color: var(--text-secondary);
+      text-align: right;
+    }
 
-      /* Synchronized Translation Card */
-      .translation-card {
-        background: var(--bg-translation);
-        border: 1px solid var(--border-strong);
-        border-left: 4px solid var(--accent-gold);
-        border-radius: var(--radius-md);
-        padding: 16px 20px;
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-      }
+    /* Header User Pill & Sync Chip */
+    .user-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 6px 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
 
-      .translation-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        flex-wrap: wrap;
-      }
+    .user-avatar {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--gold-soft);
+      border: 1px solid var(--accent-gold);
+      color: var(--gold-light);
+      display: grid;
+      place-items: center;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
 
-      .verse-chip {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.82rem;
-        font-weight: 600;
-        padding: 3px 10px;
-        border-radius: 999px;
-        background: var(--gold-soft);
-        color: var(--gold-light);
-        border: 1px solid rgba(204, 169, 78, 0.45);
-      }
+    .sync-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      background: var(--live-soft);
+      color: var(--live-ink);
+      border: 1px solid rgba(92, 214, 155, 0.32);
+    }
 
-      .translator-label {
-        font-size: 0.78rem;
-        font-weight: 600;
-        color: var(--gold-light);
-        font-style: italic;
-      }
+    .sync-chip.is-saving {
+      background: var(--gold-soft);
+      color: var(--gold-light);
+      border-color: rgba(216, 174, 99, 0.45);
+    }
 
-      .translation-body {
-        font-size: 1.06rem;
-        line-height: 1.72;
-        color: var(--text-primary);
-      }
+    .sync-chip.is-guest {
+      background: rgba(156, 178, 167, 0.14);
+      color: var(--text-muted);
+      border-color: var(--border);
+    }
 
-      .toast-bar {
-        font-size: 0.8rem;
-        color: var(--text-muted);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        padding: 0 4px;
-      }
+    .user-action-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
 
-      .toast-msg {
-        color: var(--text-secondary);
-        text-align: right;
-      }
+    .user-action-btn:hover {
+      background: var(--bg-elevated-hover);
+      border-color: var(--accent-gold);
+      color: var(--text-primary);
+    }
 
-      /* Header User Pill & Sync Chip */
-      .user-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 4px 6px 4px 10px;
-        border-radius: 999px;
-        border: 1px solid var(--border-strong);
-        background: var(--bg-elevated);
-        color: var(--text-primary);
-        font-size: 0.78rem;
-        font-weight: 600;
-      }
+    /* Resume Reading Banner */
+    .resume-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(90deg, var(--gold-soft), rgba(216, 174, 99, 0.04));
+      font-size: 0.84rem;
+    }
 
-      .user-avatar {
-        width: 22px;
-        height: 22px;
-        border-radius: 50%;
-        background: var(--gold-soft);
-        border: 1px solid var(--accent-gold);
-        color: var(--gold-light);
-        display: grid;
-        place-items: center;
-        font-size: 0.68rem;
-        font-weight: 700;
-        letter-spacing: 0.02em;
-      }
+    .resume-banner.visible {
+      display: flex;
+    }
 
-      .sync-chip {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        padding: 2px 8px;
-        border-radius: 999px;
-        font-size: 0.7rem;
-        font-weight: 600;
-        background: var(--live-soft);
-        color: var(--live-ink);
-        border: 1px solid rgba(92, 214, 155, 0.32);
-      }
+    .resume-banner-info {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--text-primary);
+      font-weight: 500;
+    }
 
-      .sync-chip.is-saving {
-        background: var(--gold-soft);
-        color: var(--gold-light);
-        border-color: rgba(216, 174, 99, 0.45);
-      }
+    .resume-banner-info strong {
+      color: var(--gold-light);
+    }
 
-      .sync-chip.is-guest {
-        background: rgba(156, 178, 167, 0.14);
-        color: var(--text-muted);
-        border-color: var(--border);
-      }
+    .resume-banner-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
 
-      .user-action-btn {
-        border: 1px solid var(--border-strong);
-        background: var(--bg-card);
-        color: var(--text-secondary);
-        border-radius: 999px;
-        padding: 4px 10px;
-        font-family: inherit;
-        font-size: 0.74rem;
-        font-weight: 600;
-        cursor: pointer;
-        transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-      }
+    .bookmark-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
 
-      .user-action-btn:hover {
-        background: var(--bg-elevated-hover);
-        border-color: var(--accent-gold);
-        color: var(--text-primary);
-      }
+    .bookmark-btn:hover {
+      border-color: var(--accent-gold);
+      color: var(--text-primary);
+    }
 
-      /* Resume Reading Banner */
-      .resume-banner {
-        display: none;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        flex-wrap: wrap;
-        padding: 10px 16px;
-        border-bottom: 1px solid var(--border);
-        background: linear-gradient(90deg, var(--gold-soft), rgba(216, 174, 99, 0.04));
-        font-size: 0.84rem;
-      }
+    .bookmark-btn.is-bookmarked {
+      background: var(--gold-soft);
+      border-color: var(--accent-gold);
+      color: var(--gold-light);
+    }
 
-      .resume-banner.visible {
-        display: flex;
-      }
+    .app-shell.is-hidden {
+      display: none;
+    }
 
-      .resume-banner-info {
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        color: var(--text-primary);
-        font-weight: 500;
-      }
+    /* First-Time Landing & Auth Gate */
+    .auth-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      overflow-y: auto;
+      background-color: #E6E1D6;
+      background-image: url('/static/bg_pattern.webp');
+      background-repeat: repeat;
+      background-position: center center;
+      background-size: 576px 768px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 28px;
+    }
 
-      .resume-banner-info strong {
-        color: var(--gold-light);
-      }
+    .auth-gate.is-hidden {
+      display: none;
+    }
 
-      .resume-banner-actions {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
+    .auth-card {
+      width: 100%;
+      max-width: 1200px;
+      min-height: clamp(660px, 84vh, 780px);
+      background: #FAF7F0;
+      border-radius: 26px;
+      padding: 18px;
+      display: grid;
+      grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+      box-shadow: 0 28px 76px rgba(19, 35, 30, 0.22), 0 6px 20px rgba(19, 35, 30, 0.08);
+      border: 1px solid rgba(27, 59, 50, 0.10);
+      color: #13231E;
+    }
 
-      .bookmark-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        padding: 4px 10px;
-        border-radius: 999px;
-        border: 1px solid var(--border-strong);
-        background: var(--bg-elevated);
-        color: var(--text-secondary);
-        font-family: inherit;
-        font-size: 0.75rem;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.15s ease;
-      }
-
-      .bookmark-btn:hover {
-        border-color: var(--accent-gold);
-        color: var(--text-primary);
-      }
-
-      .bookmark-btn.is-bookmarked {
-        background: var(--gold-soft);
-        border-color: var(--accent-gold);
-        color: var(--gold-light);
-      }
-
-      .app-shell.is-hidden {
-        display: none;
-      }
-
-      /* First-Time Landing & Auth Gate */
-      .auth-gate {
-        position: fixed;
-        inset: 0;
-        z-index: 1000;
-        overflow-y: auto;
-        background-color: #E6E1D6;
-        background-image: url('/static/bg_pattern.webp');
-        background-repeat: repeat;
-        background-position: center center;
-        background-size: 576px 768px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 32px 28px;
-      }
-
-      .auth-gate.is-hidden {
-        display: none;
-      }
-
+    @media (max-width: 880px) {
       .auth-card {
-        width: 100%;
-        max-width: 1200px;
-        min-height: clamp(660px, 84vh, 780px);
-        background: #FAF7F0;
-        border-radius: 26px;
-        padding: 18px;
-        display: grid;
-        grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
-        box-shadow: 0 28px 76px rgba(19, 35, 30, 0.22), 0 6px 20px rgba(19, 35, 30, 0.08);
-        border: 1px solid rgba(27, 59, 50, 0.10);
-        color: #13231E;
+        grid-template-columns: 1fr;
+        min-height: auto;
+        padding: 12px;
       }
+    }
 
-      @media (max-width: 880px) {
-        .auth-card {
-          grid-template-columns: 1fr;
-          min-height: auto;
-          padding: 12px;
-        }
-      }
+    .auth-left-panel {
+      position: relative;
+      background: #13231E;
+      border-radius: 14px;
+      padding: 22px 24px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      overflow: hidden;
+      color: #FAF7F0;
+    }
 
-      .auth-left-panel {
-        position: relative;
-        background: #13231E;
-        border-radius: 14px;
-        padding: 22px 24px 20px;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: 14px;
-        overflow: hidden;
-        color: #FAF7F0;
-      }
+    .auth-left-glow {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 34% 44%, rgba(164, 134, 62, 0.24) 0%, rgba(34, 58, 45, 0.22) 45%, rgba(15, 29, 24, 0.72) 82%),
+        radial-gradient(circle at 75% 82%, rgba(15, 32, 26, 0.85) 0%, transparent 60%);
+      pointer-events: none;
+    }
 
-      .auth-left-glow {
-        position: absolute;
-        inset: 0;
-        background:
-          radial-gradient(ellipse at 34% 44%, rgba(164, 134, 62, 0.24) 0%, rgba(34, 58, 45, 0.22) 45%, rgba(15, 29, 24, 0.72) 82%),
-          radial-gradient(circle at 75% 82%, rgba(15, 32, 26, 0.85) 0%, transparent 60%);
-        pointer-events: none;
-      }
+    .auth-left-top {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
 
-      .auth-left-top {
-        position: relative;
-        z-index: 2;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-      }
+    .auth-wordmark {
+      font-family: "Inter", system-ui, sans-serif;
+      font-size: 1.24rem;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      display: inline-flex;
+      align-items: baseline;
+    }
 
-      .auth-wordmark {
-        font-family: "Inter", system-ui, sans-serif;
-        font-size: 1.24rem;
-        font-weight: 600;
-        letter-spacing: -0.03em;
-        line-height: 1;
-        display: inline-flex;
-        align-items: baseline;
-      }
+    .auth-wordmark-iqra {
+      color: #FAF7F0;
+    }
 
-      .auth-wordmark-iqra {
-        color: #FAF7F0;
-      }
+    .auth-wordmark-lens {
+      color: #D8AE63;
+    }
 
-      .auth-wordmark-lens {
-        color: #D8AE63;
-      }
+    .btn-guest-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(250, 247, 240, 0.08);
+      border: 1px solid rgba(250, 247, 240, 0.20);
+      color: rgba(250, 247, 240, 0.92);
+      font-family: inherit;
+      font-size: 0.77rem;
+      font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
 
-      .btn-guest-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 7px 14px;
-        border-radius: 999px;
-        background: rgba(250, 247, 240, 0.08);
-        border: 1px solid rgba(250, 247, 240, 0.20);
-        color: rgba(250, 247, 240, 0.92);
-        font-family: inherit;
-        font-size: 0.77rem;
-        font-weight: 500;
-        cursor: pointer;
-        backdrop-filter: blur(8px);
-        transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
-      }
+    .btn-guest-pill:hover {
+      background: rgba(216, 174, 99, 0.18);
+      border-color: rgba(216, 174, 99, 0.55);
+      color: #E8C984;
+    }
 
-      .btn-guest-pill:hover {
-        background: rgba(216, 174, 99, 0.18);
-        border-color: rgba(216, 174, 99, 0.55);
-        color: #E8C984;
-      }
+    .auth-left-center {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+      margin: auto 0;
+      padding: 4px 6px;
+    }
 
-      .auth-left-center {
-        position: relative;
-        z-index: 2;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
-        gap: 8px;
-        margin: auto 0;
-        padding: 4px 6px;
-      }
+    .auth-calligraphy-wrap {
+      width: min(368px, 84%);
+      aspect-ratio: 1 / 1;
+      display: grid;
+      place-items: center;
+      position: relative;
+    }
 
-      .auth-calligraphy-wrap {
-        width: min(368px, 84%);
-        aspect-ratio: 1 / 1;
-        display: grid;
-        place-items: center;
-        position: relative;
-      }
+    .auth-calligraphy-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: url(#calligraphy-gold);
+      user-select: none;
+      pointer-events: none;
+    }
 
-      .auth-calligraphy-img {
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-        filter: url(#calligraphy-gold);
-        user-select: none;
-        pointer-events: none;
-      }
+    .auth-ayah-quote {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 1.44rem;
+      font-weight: 500;
+      line-height: 1.3;
+      color: rgba(250, 247, 240, 0.94);
+      margin-top: 2px;
+    }
 
-      .auth-ayah-quote {
-        font-family: "Cormorant Garamond", Georgia, serif;
-        font-size: 1.44rem;
-        font-weight: 500;
-        line-height: 1.3;
-        color: rgba(250, 247, 240, 0.94);
-        margin-top: 2px;
-      }
+    .auth-ayah-ref {
+      font-size: 0.82rem;
+      font-weight: 400;
+      letter-spacing: 0.01em;
+      color: rgba(250, 247, 240, 0.62);
+    }
 
-      .auth-ayah-ref {
-        font-size: 0.82rem;
-        font-weight: 400;
-        letter-spacing: 0.01em;
-        color: rgba(250, 247, 240, 0.62);
-      }
+    .auth-left-bottom {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: center;
+      padding-top: 4px;
+    }
 
-      .auth-left-bottom {
-        position: relative;
-        z-index: 2;
-        display: flex;
-        justify-content: center;
-        padding-top: 4px;
-      }
+    .auth-carousel-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
 
-      .auth-carousel-dots {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-      }
+    .carousel-pill {
+      width: 24px;
+      height: 3.5px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(250, 247, 240, 0.24);
+      cursor: pointer;
+      padding: 0;
+      transition: width 0.2s ease, background 0.2s ease;
+    }
 
-      .carousel-pill {
-        width: 24px;
-        height: 3.5px;
-        border-radius: 999px;
-        border: none;
-        background: rgba(250, 247, 240, 0.24);
-        cursor: pointer;
-        padding: 0;
-        transition: width 0.2s ease, background 0.2s ease;
-      }
+    .carousel-pill:hover {
+      background: rgba(216, 174, 99, 0.6);
+    }
 
-      .carousel-pill:hover {
-        background: rgba(216, 174, 99, 0.6);
-      }
+    .carousel-pill.active {
+      width: 26px;
+      background: #D8AE63;
+    }
 
-      .carousel-pill.active {
-        width: 26px;
-        background: #D8AE63;
-      }
+    .auth-right-panel {
+      padding: 48px 56px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: #FAF7F0;
+    }
 
+    .auth-right-inner {
+      width: 100%;
+      max-width: 432px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    @media (max-width: 560px) {
       .auth-right-panel {
-        padding: 48px 56px;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        background: #FAF7F0;
+        padding: 26px 18px 24px;
       }
+    }
 
-      .auth-right-inner {
-        width: 100%;
-        max-width: 432px;
-        margin: 0 auto;
-        display: flex;
-        flex-direction: column;
-        gap: 22px;
-      }
+    .auth-mode-header {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
 
-      @media (max-width: 560px) {
-        .auth-right-panel {
-          padding: 26px 18px 24px;
-        }
-      }
+    .auth-heading {
+      font-size: 2.25rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: #13231E;
+    }
 
-      .auth-mode-header {
-        display: flex;
-        flex-direction: column;
-        gap: 7px;
-      }
+    .auth-subheading {
+      font-size: 0.9rem;
+      color: #7A756C;
+    }
 
-      .auth-heading {
-        font-size: 2.25rem;
-        font-weight: 700;
-        letter-spacing: -0.03em;
-        line-height: 1.15;
-        color: #13231E;
-      }
+    .auth-inline-switch {
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: inherit;
+      font-size: inherit;
+      font-weight: 500;
+      color: #C79A4B;
+      cursor: pointer;
+      transition: color 0.15s ease;
+    }
 
-      .auth-subheading {
-        font-size: 0.9rem;
-        color: #7A756C;
-      }
+    .auth-inline-switch:hover {
+      color: #9A6D1F;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
 
-      .auth-inline-switch {
-        background: none;
-        border: none;
-        padding: 0;
-        font-family: inherit;
-        font-size: inherit;
-        font-weight: 500;
-        color: #C79A4B;
-        cursor: pointer;
-        transition: color 0.15s ease;
-      }
+    .auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
 
-      .auth-inline-switch:hover {
-        color: #9A6D1F;
-        text-decoration: underline;
-        text-underline-offset: 3px;
-      }
+    .auth-form.is-hidden {
+      display: none;
+    }
 
-      .auth-form {
-        display: flex;
-        flex-direction: column;
-        gap: 13px;
-      }
+    .auth-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
 
-      .auth-form.is-hidden {
-        display: none;
-      }
-
+    @media (max-width: 520px) {
       .auth-row-2 {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 12px;
+        grid-template-columns: 1fr;
       }
+    }
 
-      @media (max-width: 520px) {
-        .auth-row-2 {
-          grid-template-columns: 1fr;
-        }
-      }
+    .auth-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
 
-      .auth-input-wrap {
-        position: relative;
-        display: flex;
-        align-items: center;
-      }
+    .auth-input {
+      width: 100%;
+      padding: 13px 15px;
+      border-radius: 9px;
+      border: 1px solid #E4DFD5;
+      background: #F2EFE9;
+      color: #13231E;
+      font-family: inherit;
+      font-size: 0.92rem;
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
 
-      .auth-input {
-        width: 100%;
-        padding: 13px 15px;
-        border-radius: 9px;
-        border: 1px solid #E4DFD5;
-        background: #F2EFE9;
-        color: #13231E;
-        font-family: inherit;
-        font-size: 0.92rem;
-        transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
-      }
+    .auth-input::placeholder {
+      color: #9A958B;
+    }
 
-      .auth-input::placeholder {
-        color: #9A958B;
-      }
+    .auth-input:focus {
+      outline: none;
+      background: #FAF7F0;
+      border-color: #1B3B32;
+      box-shadow: 0 0 0 3px rgba(27, 59, 50, 0.10);
+    }
 
-      .auth-input:focus {
-        outline: none;
-        background: #FAF7F0;
-        border-color: #1B3B32;
-        box-shadow: 0 0 0 3px rgba(27, 59, 50, 0.10);
-      }
+    .auth-input.has-toggle {
+      padding-right: 42px;
+    }
 
-      .auth-input.has-toggle {
-        padding-right: 42px;
-      }
+    .pw-toggle-btn {
+      position: absolute;
+      right: 9px;
+      background: none;
+      border: none;
+      padding: 5px;
+      color: #8A857C;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      border-radius: 6px;
+    }
 
-      .pw-toggle-btn {
-        position: absolute;
-        right: 9px;
-        background: none;
-        border: none;
-        padding: 5px;
-        color: #8A857C;
-        cursor: pointer;
-        display: grid;
-        place-items: center;
-        border-radius: 6px;
-      }
+    .pw-toggle-btn:hover {
+      color: #13231E;
+      background: rgba(27, 59, 50, 0.07);
+    }
 
-      .pw-toggle-btn:hover {
-        color: #13231E;
-        background: rgba(27, 59, 50, 0.07);
-      }
+    .auth-terms {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 0.78rem;
+      color: #4B5751;
+      line-height: 1.4;
+      cursor: pointer;
+      margin: 2px 0 4px;
+    }
 
-      .auth-terms {
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        font-size: 0.78rem;
-        color: #4B5751;
-        line-height: 1.4;
-        cursor: pointer;
-        margin: 2px 0 4px;
-      }
+    .auth-terms input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      accent-color: #1B3B32;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
 
-      .auth-terms input[type="checkbox"] {
-        width: 16px;
-        height: 16px;
-        border-radius: 4px;
-        accent-color: #1B3B32;
-        cursor: pointer;
-        flex-shrink: 0;
-      }
+    .auth-terms-link {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      color: #2B4038;
+    }
 
-      .auth-terms-link {
-        text-decoration: underline;
-        text-underline-offset: 2px;
-        color: #2B4038;
-      }
+    .auth-error {
+      display: none;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #FDECEC;
+      border: 1px solid #F5B8B8;
+      color: #991B1B;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
 
-      .auth-error {
-        display: none;
-        padding: 10px 12px;
-        border-radius: 8px;
-        background: #FDECEC;
-        border: 1px solid #F5B8B8;
-        color: #991B1B;
-        font-size: 0.8rem;
-        font-weight: 500;
-      }
+    .auth-error.is-info {
+      background: #F2EFE9;
+      border-color: #D9D2C4;
+      color: #2B4038;
+    }
 
-      .auth-error.is-info {
-        background: #F2EFE9;
-        border-color: #D9D2C4;
-        color: #2B4038;
-      }
+    .auth-error.visible {
+      display: block;
+    }
 
-      .auth-error.visible {
-        display: block;
-      }
+    .auth-cta-btn {
+      width: 100%;
+      padding: 13px 20px;
+      border-radius: 9px;
+      border: none;
+      background: #1B3B32;
+      color: #E8C984;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      transition: background 0.16s ease, transform 0.08s ease;
+    }
 
-      .auth-cta-btn {
-        width: 100%;
-        padding: 13px 20px;
-        border-radius: 9px;
-        border: none;
-        background: #1B3B32;
-        color: #E8C984;
-        font-family: inherit;
-        font-size: 0.94rem;
-        font-weight: 600;
-        letter-spacing: 0.01em;
-        cursor: pointer;
-        transition: background 0.16s ease, transform 0.08s ease;
-      }
+    .auth-cta-btn:hover {
+      background: #234A3F;
+    }
 
-      .auth-cta-btn:hover {
-        background: #234A3F;
-      }
+    .auth-cta-btn:active {
+      transform: translateY(1px);
+    }
 
-      .auth-cta-btn:active {
-        transform: translateY(1px);
-      }
+    .auth-cta-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
 
-      .auth-cta-btn:disabled {
-        opacity: 0.65;
-        cursor: wait;
-      }
+    .auth-divider {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: #918C83;
+      font-size: 0.75rem;
+      margin-top: 2px;
+    }
 
-      .auth-divider {
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        color: #918C83;
-        font-size: 0.75rem;
-        margin-top: 2px;
-      }
+    .auth-divider::before,
+    .auth-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: #E4DFD4;
+    }
 
-      .auth-divider::before,
-      .auth-divider::after {
-        content: "";
-        flex: 1;
-        height: 1px;
-        background: #E4DFD4;
-      }
+    .auth-social-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
 
-      .auth-social-row {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 12px;
-      }
+    .auth-social-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid #DDD8CD;
+      background: #FAF7F0;
+      color: #1F2D27;
+      font-family: inherit;
+      font-size: 0.83rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
 
-      .auth-social-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 9px;
-        padding: 10px 14px;
-        border-radius: 8px;
-        border: 1px solid #DDD8CD;
-        background: #FAF7F0;
-        color: #1F2D27;
-        font-family: inherit;
-        font-size: 0.83rem;
-        font-weight: 500;
-        cursor: pointer;
-        transition: background 0.15s ease, border-color 0.15s ease;
-      }
-
-      .auth-social-btn:hover {
-        background: #F2EFE9;
-        border-color: #C7C0B2;
-      }
+    .auth-social-btn:hover {
+      background: #F2EFE9;
+      border-color: #C7C0B2;
+    }
   </style>
 </head>
 
@@ -1719,108 +1719,129 @@
           </div>
           <button class="btn-guest-pill" id="btnExploreGuest" type="button" title="Explore Quran as Guest">
             <span>Explore Quran</span>
-            <span aria-hidden="true">&rarr;</span>
-          </button>
+            <button class="btn-guest-pill" id="btnExploreGuest" type="button" title="Explore Lens as Guest">
+              <span>Explore Lens</span>
+              <span aria-hidden="true">&rarr;</span>
+            </button>
         </div>
 
         <div class="auth-left-center">
-          <div class="auth-calligraphy-wrap">
-            <img src="/static/quran_cal.png" alt="Surah Al-Baqarah 2:152 Calligraphy" class="auth-calligraphy-img" />
+          <div class="auth-left-center" style="padding-bottom: 24px;">
+            <div class="auth-calligraphy-wrap">
+              <img src="/static/quran_cal.png" alt="Surah Al-Baqarah 2:152 Calligraphy" class="auth-calligraphy-img" />
+            </div>
+            <p class="auth-ayah-quote" id="authSlideTitle">&ldquo;So remember Me; I will remember you.&rdquo;</p>
+            <span class="auth-ayah-ref" id="authSlideDesc">Surah Al-Baqarah 2:152</span>
+            <p class="auth-ayah-quote">&ldquo;So remember Me; I will remember you.&rdquo;</p>
+            <span class="auth-ayah-ref">Surah Al-Baqarah 2:152</span>
           </div>
-          <p class="auth-ayah-quote" id="authSlideTitle">&ldquo;So remember Me; I will remember you.&rdquo;</p>
-          <span class="auth-ayah-ref" id="authSlideDesc">Surah Al-Baqarah 2:152</span>
+
+          <div class="auth-left-bottom">
+            <div class="auth-carousel-dots" role="tablist" aria-label="IqraLens Highlights">
+              <button class="carousel-pill active" type="button" data-slide="0" role="tab" aria-selected="true"
+                aria-label="Surah Al-Baqarah 2:152"></button>
+              <button class="carousel-pill" type="button" data-slide="1" role="tab" aria-selected="false"
+                aria-label="Point-to-Read Mushaf Tracking"></button>
+              <button class="carousel-pill" type="button" data-slide="2" role="tab" aria-selected="false"
+                aria-label="Word Rescue and Progress Sync"></button>
+            </div>
+          </div>
         </div>
 
-        <div class="auth-left-bottom">
-          <div class="auth-carousel-dots" role="tablist" aria-label="IqraLens Highlights">
-            <button class="carousel-pill active" type="button" data-slide="0" role="tab" aria-selected="true" aria-label="Surah Al-Baqarah 2:152"></button>
-            <button class="carousel-pill" type="button" data-slide="1" role="tab" aria-selected="false" aria-label="Point-to-Read Mushaf Tracking"></button>
-            <button class="carousel-pill" type="button" data-slide="2" role="tab" aria-selected="false" aria-label="Word Rescue and Progress Sync"></button>
+        <!-- Right Auth Panel (#FAF7F0) -->
+        <div class="auth-right-panel">
+          <div class="auth-right-inner">
+            <div class="auth-mode-header">
+              <h2 class="auth-heading" id="authHeading">Create an account</h2>
+              <p class="auth-subheading" id="authSubheading">
+                Already have an account?
+                <button class="auth-inline-switch" id="btnSwitchToSignIn" type="button">Sign in</button>
+              </p>
+            </div>
+
+            <div class="auth-error" id="authError" role="alert"></div>
+
+            <!-- Create Account Form -->
+            <form class="auth-form" id="signupForm" novalidate>
+              <div class="auth-row-2">
+                <div class="auth-input-wrap">
+                  <input class="auth-input" id="authFirstName" name="first_name" type="text" autocomplete="given-name"
+                    placeholder="First name" aria-label="First name" required />
+                </div>
+                <div class="auth-input-wrap">
+                  <input class="auth-input" id="authLastName" name="last_name" type="text" autocomplete="family-name"
+                    placeholder="Last name" aria-label="Last name" required />
+                </div>
+              </div>
+
+              <div class="auth-input-wrap">
+                <input class="auth-input" id="authSignupEmail" name="email" type="email" autocomplete="email"
+                  placeholder="Email" aria-label="Email" required />
+              </div>
+
+              <div class="auth-input-wrap">
+                <input class="auth-input has-toggle" id="authSignupPassword" name="password" type="password"
+                  autocomplete="new-password" placeholder="Password" aria-label="Password" minlength="6" required />
+                <button class="pw-toggle-btn" type="button" data-pw-toggle="authSignupPassword"
+                  aria-label="Show password">
+                  <i data-lucide="eye" style="width: 17px; height: 17px;"></i>
+                </button>
+              </div>
+
+              <label class="auth-terms">
+                <input id="authTermsCheckbox" type="checkbox" checked required />
+                <span>I agree to the <span class="auth-terms-link">Terms &amp; Conditions</span></span>
+              </label>
+
+              <button class="auth-cta-btn" id="btnSignupSubmit" type="submit">Create account</button>
+            </form>
+
+            <!-- Sign In Form -->
+            <form class="auth-form is-hidden" id="signinForm" novalidate>
+              <div class="auth-input-wrap">
+                <input class="auth-input" id="authSigninEmail" name="email" type="email" autocomplete="email"
+                  placeholder="Email" aria-label="Email" required />
+              </div>
+
+              <div class="auth-input-wrap">
+                <input class="auth-input has-toggle" id="authSigninPassword" name="password" type="password"
+                  autocomplete="current-password" placeholder="Password" aria-label="Password" required />
+                <button class="pw-toggle-btn" type="button" data-pw-toggle="authSigninPassword"
+                  aria-label="Show password">
+                  <i data-lucide="eye" style="width: 17px; height: 17px;"></i>
+                </button>
+              </div>
+
+              <button class="auth-cta-btn" id="btnSigninSubmit" type="submit">Sign in</button>
+            </form>
+
+            <div class="auth-divider"><span>Or continue with</span></div>
+
+            <div class="auth-social-row">
+              <button class="auth-social-btn" id="btnSocialGoogle" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#EA4335"
+                    d="M12 10.2v3.9h5.5c-.24 1.25-.96 2.31-2.04 3.02l3.3 2.56c1.92-1.77 3.04-4.38 3.04-7.48 0-.72-.06-1.41-.19-2.08H12z" />
+                  <path fill="#34A853"
+                    d="M12 22c2.75 0 5.06-.91 6.75-2.46l-3.3-2.56c-.91.61-2.08.98-3.45.98-2.65 0-4.9-1.79-5.7-4.2H2.89v2.64C4.57 19.74 8.02 22 12 22z" />
+                  <path fill="#4A90E2"
+                    d="M6.3 13.76A5.99 5.99 0 0 1 5.98 12c0-.61.11-1.2.32-1.76V7.6H2.89A9.98 9.98 0 0 0 2 12c0 1.61.39 3.14 1.08 4.4l3.22-2.64z" />
+                  <path fill="#FBBC05"
+                    d="M12 6.04c1.5 0 2.84.52 3.9 1.53l2.92-2.92C17.05 2.99 14.74 2 12 2 8.02 2 4.57 4.26 2.89 7.6l3.41 2.64c.8-2.41 3.05-4.2 5.7-4.2z" />
+                </svg>
+                <span>Google</span>
+              </button>
+              <button class="auth-social-btn" id="btnSocialApple" type="button">
+                <svg width="15" height="16" viewBox="0 0 17 20" fill="#13231E" aria-hidden="true">
+                  <path
+                    d="M13.68 10.58c-.02-2.16 1.76-3.2 1.84-3.25-1-1.47-2.56-1.67-3.11-1.7-1.31-.14-2.58.78-3.25.78-.68 0-1.71-.76-2.82-.74-1.44.02-2.77.84-3.51 2.13-1.51 2.62-.38 6.49 1.07 8.61.72 1.04 1.57 2.2 2.69 2.16 1.08-.04 1.49-.7 2.8-.7 1.3 0 1.67.7 2.81.68 1.16-.02 1.89-1.05 2.6-2.09.82-1.2 1.16-2.37 1.18-2.43-.03-.01-2.28-.88-2.3-3.45zm-2.14-6.35c.6-.73 1-1.73.89-2.73-.86.04-1.92.58-2.53 1.3-.55.64-1.04 1.67-.91 2.65.96.08 1.95-.49 2.55-1.22z" />
+                </svg>
+                <span>Apple</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
-
-      <!-- Right Auth Panel (#FAF7F0) -->
-      <div class="auth-right-panel">
-        <div class="auth-right-inner">
-          <div class="auth-mode-header">
-            <h2 class="auth-heading" id="authHeading">Create an account</h2>
-            <p class="auth-subheading" id="authSubheading">
-              Already have an account?
-              <button class="auth-inline-switch" id="btnSwitchToSignIn" type="button">Sign in</button>
-            </p>
-          </div>
-
-          <div class="auth-error" id="authError" role="alert"></div>
-
-          <!-- Create Account Form -->
-          <form class="auth-form" id="signupForm" novalidate>
-            <div class="auth-row-2">
-              <div class="auth-input-wrap">
-                <input class="auth-input" id="authFirstName" name="first_name" type="text" autocomplete="given-name" placeholder="First name" aria-label="First name" required />
-              </div>
-              <div class="auth-input-wrap">
-                <input class="auth-input" id="authLastName" name="last_name" type="text" autocomplete="family-name" placeholder="Last name" aria-label="Last name" required />
-              </div>
-            </div>
-
-            <div class="auth-input-wrap">
-              <input class="auth-input" id="authSignupEmail" name="email" type="email" autocomplete="email" placeholder="Email" aria-label="Email" required />
-            </div>
-
-            <div class="auth-input-wrap">
-              <input class="auth-input has-toggle" id="authSignupPassword" name="password" type="password" autocomplete="new-password" placeholder="Password" aria-label="Password" minlength="6" required />
-              <button class="pw-toggle-btn" type="button" data-pw-toggle="authSignupPassword" aria-label="Show password">
-                <i data-lucide="eye" style="width: 17px; height: 17px;"></i>
-              </button>
-            </div>
-
-            <label class="auth-terms">
-              <input id="authTermsCheckbox" type="checkbox" checked required />
-              <span>I agree to the <span class="auth-terms-link">Terms &amp; Conditions</span></span>
-            </label>
-
-            <button class="auth-cta-btn" id="btnSignupSubmit" type="submit">Create account</button>
-          </form>
-
-          <!-- Sign In Form -->
-          <form class="auth-form is-hidden" id="signinForm" novalidate>
-            <div class="auth-input-wrap">
-              <input class="auth-input" id="authSigninEmail" name="email" type="email" autocomplete="email" placeholder="Email" aria-label="Email" required />
-            </div>
-
-            <div class="auth-input-wrap">
-              <input class="auth-input has-toggle" id="authSigninPassword" name="password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" required />
-              <button class="pw-toggle-btn" type="button" data-pw-toggle="authSigninPassword" aria-label="Show password">
-                <i data-lucide="eye" style="width: 17px; height: 17px;"></i>
-              </button>
-            </div>
-
-            <button class="auth-cta-btn" id="btnSigninSubmit" type="submit">Sign in</button>
-          </form>
-
-          <div class="auth-divider"><span>Or continue with</span></div>
-
-          <div class="auth-social-row">
-            <button class="auth-social-btn" id="btnSocialGoogle" type="button">
-              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-                <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.25-.96 2.31-2.04 3.02l3.3 2.56c1.92-1.77 3.04-4.38 3.04-7.48 0-.72-.06-1.41-.19-2.08H12z"/>
-                <path fill="#34A853" d="M12 22c2.75 0 5.06-.91 6.75-2.46l-3.3-2.56c-.91.61-2.08.98-3.45.98-2.65 0-4.9-1.79-5.7-4.2H2.89v2.64C4.57 19.74 8.02 22 12 22z"/>
-                <path fill="#4A90E2" d="M6.3 13.76A5.99 5.99 0 0 1 5.98 12c0-.61.11-1.2.32-1.76V7.6H2.89A9.98 9.98 0 0 0 2 12c0 1.61.39 3.14 1.08 4.4l3.22-2.64z"/>
-                <path fill="#FBBC05" d="M12 6.04c1.5 0 2.84.52 3.9 1.53l2.92-2.92C17.05 2.99 14.74 2 12 2 8.02 2 4.57 4.26 2.89 7.6l3.41 2.64c.8-2.41 3.05-4.2 5.7-4.2z"/>
-              </svg>
-              <span>Google</span>
-            </button>
-            <button class="auth-social-btn" id="btnSocialApple" type="button">
-              <svg width="15" height="16" viewBox="0 0 17 20" fill="#13231E" aria-hidden="true">
-                <path d="M13.68 10.58c-.02-2.16 1.76-3.2 1.84-3.25-1-1.47-2.56-1.67-3.11-1.7-1.31-.14-2.58.78-3.25.78-.68 0-1.71-.76-2.82-.74-1.44.02-2.77.84-3.51 2.13-1.51 2.62-.38 6.49 1.07 8.61.72 1.04 1.57 2.2 2.69 2.16 1.08-.04 1.49-.7 2.8-.7 1.3 0 1.67.7 2.81.68 1.16-.02 1.89-1.05 2.6-2.09.82-1.2 1.16-2.37 1.18-2.43-.03-.01-2.28-.88-2.3-3.45zm-2.14-6.35c.6-.73 1-1.73.89-2.73-.86.04-1.92.58-2.53 1.3-.55.64-1.04 1.67-.91 2.65.96.08 1.95-.49 2.55-1.22z"/>
-              </svg>
-              <span>Apple</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
   </section>
 
   <div class="app-shell is-hidden" id="appShell">
@@ -1844,7 +1865,8 @@
           <i data-lucide="scan" style="width: 14px; height: 14px;"></i>
           <span id="calLabel">Checking calibration…</span>
         </span>
-        <button class="pill theme-pill" id="btnThemeToggle" type="button" title="Toggle Daylight Mushaf / Tahajjud Night theme">
+        <button class="pill theme-pill" id="btnThemeToggle" type="button"
+          title="Toggle Daylight Mushaf / Tahajjud Night theme">
           <i data-lucide="sun-moon" style="width: 14px; height: 14px;"></i>
           <span id="themeToggleLabel">Dark</span>
         </button>
@@ -2023,7 +2045,8 @@
           </div>
           <div class="resume-banner-actions">
             <button class="user-action-btn" id="btnResumeJump" type="button">Resume</button>
-            <button class="user-action-btn" id="btnResumeDismiss" type="button" aria-label="Dismiss resume banner">&times;</button>
+            <button class="user-action-btn" id="btnResumeDismiss" type="button"
+              aria-label="Dismiss resume banner">&times;</button>
           </div>
         </div>
 
@@ -2043,29 +2066,29 @@
               <span id="pageTitle">Page 1</span>
               <span id="verseCountLabel">0 verses</span>
             </div>
-              <div class="mushaf-scroll">
-                <div class="mushaf-text" id="mushafText" dir="rtl" lang="ar">
-                  Loading Mushaf page…
-                </div>
+            <div class="mushaf-scroll">
+              <div class="mushaf-text" id="mushafText" dir="rtl" lang="ar">
+                Loading Mushaf page…
               </div>
             </div>
-
-            <article class="translation-card">
-              <div class="translation-head">
-                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <span class="verse-chip" id="translationVerseKey">Verse —</span>
-                  <button class="bookmark-btn" id="btnBookmarkVerse" type="button" title="Bookmark this verse">
-                    <i data-lucide="bookmark" style="width: 13px; height: 13px;"></i>
-                    <span id="bookmarkBtnLabel">Bookmark</span>
-                  </button>
-                </div>
-                <span class="translator-label" id="translatorName">Saheeh International</span>
-              </div>
-              <p class="translation-body" id="translationBody">
-                Point at any verse or tap any word in the Mushaf to hear recitation.
-              </p>
-            </article>
           </div>
+
+          <article class="translation-card">
+            <div class="translation-head">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="verse-chip" id="translationVerseKey">Verse —</span>
+                <button class="bookmark-btn" id="btnBookmarkVerse" type="button" title="Bookmark this verse">
+                  <i data-lucide="bookmark" style="width: 13px; height: 13px;"></i>
+                  <span id="bookmarkBtnLabel">Bookmark</span>
+                </button>
+              </div>
+              <span class="translator-label" id="translatorName">Saheeh International</span>
+            </div>
+            <p class="translation-body" id="translationBody">
+              Point at any verse or tap any word in the Mushaf to hear recitation.
+            </p>
+          </article>
+        </div>
       </section>
     </main>
   </div>
@@ -2951,6 +2974,7 @@
       btn.addEventListener("click", () => {
         showAuthError(
           "Local companion mode is active — create an account with email above or click Explore Quran →.",
+          "Local companion mode is active — create an account with email above or click Explore Lens →.",
           true
         );
       });
