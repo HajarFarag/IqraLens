@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
     rel="stylesheet" />
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
@@ -22,33 +22,34 @@
     }
 
     :root,
+    [data-theme="dark"],
     [data-theme="emerald"] {
       color-scheme: dark;
-      --bg-app: #0b1e17;
-      --bg-body-gradient: radial-gradient(circle at top center, #184736 0%, #0d241c 52%, #071410 100%);
-      --bg-card: #14392c;
-      --bg-panel-header: rgba(15, 44, 34, 0.58);
-      --bg-elevated: #1c4738;
-      --bg-elevated-hover: #235544;
-      --bg-input: #0f2c22;
-      --bg-mushaf: linear-gradient(180deg, #275040 0%, #1d4133 100%);
-      --mushaf-vignette: radial-gradient(ellipse at center, transparent 52%, rgba(5, 18, 13, 0.36) 100%);
-      --mushaf-inner-border: rgba(212, 175, 55, 0.25);
-      --mushaf-outer-border: rgba(212, 175, 55, 0.42);
-      --spine-shadow: rgba(4, 15, 11, 0.58);
-      --bg-translation: linear-gradient(145deg, #1b4435, #14372a);
-      --border: #2a5947;
-      --border-strong: #3b705b;
-      --border-hover: #4b836c;
-      --text-primary: #f5f1e6;
-      --text-secondary: #d7e3dc;
-      --text-muted: #9eb5aa;
-      --accent-gold: #cca94e;
-      --gold-light: #ecd48e;
-      --gold-soft: rgba(204, 169, 78, 0.18);
-      --cream: #eadec2;
-      --cream-hover: #f3e9d2;
-      --cream-ink: #123428;
+      --bg-app: #13231E;
+      --bg-body-gradient: radial-gradient(circle at top center, #1b362e 0%, #13231E 54%, #0b1612 100%);
+      --bg-card: #182d26;
+      --bg-panel-header: rgba(15, 31, 26, 0.72);
+      --bg-elevated: #203b32;
+      --bg-elevated-hover: #28493e;
+      --bg-input: #101f1a;
+      --bg-mushaf: linear-gradient(180deg, #1f3d33 0%, #172f27 100%);
+      --mushaf-vignette: radial-gradient(ellipse at center, transparent 52%, rgba(7, 17, 13, 0.42) 100%);
+      --mushaf-inner-border: rgba(216, 174, 99, 0.28);
+      --mushaf-outer-border: rgba(216, 174, 99, 0.45);
+      --spine-shadow: rgba(6, 15, 11, 0.62);
+      --bg-translation: linear-gradient(145deg, #1b372e, #152b24);
+      --border: #2a4c40;
+      --border-strong: #396556;
+      --border-hover: #4b806d;
+      --text-primary: #FAF7F0;
+      --text-secondary: #DCE5DF;
+      --text-muted: #9CB2A7;
+      --accent-gold: #D8AE63;
+      --gold-light: #E8C984;
+      --gold-soft: rgba(216, 174, 99, 0.16);
+      --cream: #E8C984;
+      --cream-hover: #F1D99F;
+      --cream-ink: #13231E;
       --live: #5cd69b;
       --live-soft: rgba(92, 214, 155, 0.16);
       --live-ink: #9ae6b4;
@@ -58,11 +59,11 @@
       --info: #6ee7b7;
       --info-soft: rgba(110, 231, 183, 0.16);
       --info-ink: #a7f3d0;
-      --kbd-bg: rgba(11, 30, 23, 0.55);
-      --kbd-border: rgba(204, 169, 78, 0.35);
+      --kbd-bg: rgba(13, 25, 21, 0.6);
+      --kbd-border: rgba(216, 174, 99, 0.35);
       --radius-lg: 16px;
       --radius-md: 10px;
-      --shadow: 0 14px 36px rgba(4, 14, 10, 0.5);
+      --shadow: 0 14px 36px rgba(4, 12, 9, 0.52);
 
       /* Legacy aliases */
       --bg-page: var(--bg-app);
@@ -71,33 +72,34 @@
       --gold: var(--accent-gold);
     }
 
+    [data-theme="light"],
     [data-theme="parchment"] {
       color-scheme: light;
-      --bg-app: #fbf7ee;
-      --bg-body-gradient: radial-gradient(circle at top center, #fffdf8 0%, #fbf7ee 55%, #f1e9d6 100%);
-      --bg-card: #fffdf8;
-      --bg-panel-header: rgba(241, 233, 214, 0.72);
-      --bg-elevated: #f4ede0;
-      --bg-elevated-hover: #ebe1ce;
-      --bg-input: #faf5e9;
-      --bg-mushaf: linear-gradient(180deg, #fffdf7 0%, #f8f0df 100%);
-      --mushaf-vignette: radial-gradient(ellipse at center, transparent 56%, rgba(166, 131, 56, 0.11) 100%);
+      --bg-app: #FAF7F0;
+      --bg-body-gradient: radial-gradient(circle at top center, #FFFEFA 0%, #FAF7F0 58%, #E6E1D6 100%);
+      --bg-card: #FFFDF8;
+      --bg-panel-header: rgba(230, 225, 214, 0.58);
+      --bg-elevated: #F2EDE2;
+      --bg-elevated-hover: #E6E1D6;
+      --bg-input: #F6F2E9;
+      --bg-mushaf: linear-gradient(180deg, #FFFDF8 0%, #F5EFE2 100%);
+      --mushaf-vignette: radial-gradient(ellipse at center, transparent 56%, rgba(168, 127, 49, 0.10) 100%);
       --mushaf-inner-border: rgba(178, 137, 45, 0.25);
       --mushaf-outer-border: rgba(178, 137, 45, 0.45);
-      --spine-shadow: rgba(112, 86, 36, 0.2);
-      --bg-translation: linear-gradient(145deg, #f8f2e4, #f2ead8);
-      --border: #e1d4b7;
-      --border-strong: #c9b488;
-      --border-hover: #ad9563;
-      --text-primary: #1c2821;
-      --text-secondary: #3c5045;
-      --text-muted: #66786e;
-      --accent-gold: #a67c21;
-      --gold-light: #7c5a10;
-      --gold-soft: rgba(166, 124, 33, 0.14);
-      --cream: #15392c;
-      --cream-hover: #1d4b3a;
-      --cream-ink: #fbf7ee;
+      --spine-shadow: rgba(112, 86, 36, 0.18);
+      --bg-translation: linear-gradient(145deg, #F7F2E7, #EFE8D8);
+      --border: #DFD7C6;
+      --border-strong: #C9BDAA;
+      --border-hover: #AD9E82;
+      --text-primary: #13231E;
+      --text-secondary: #344A42;
+      --text-muted: #65766E;
+      --accent-gold: #A97D2D;
+      --gold-light: #876018;
+      --gold-soft: rgba(169, 125, 45, 0.14);
+      --cream: #1B3B32;
+      --cream-hover: #244D41;
+      --cream-ink: #E8C984;
       --live: #15803d;
       --live-soft: rgba(21, 128, 61, 0.12);
       --live-ink: #166534;
@@ -107,9 +109,9 @@
       --info: #0f766e;
       --info-soft: rgba(15, 118, 110, 0.12);
       --info-ink: #115e59;
-      --kbd-bg: rgba(255, 255, 255, 0.72);
-      --kbd-border: rgba(166, 124, 33, 0.35);
-      --shadow: 0 12px 32px rgba(72, 55, 22, 0.09);
+      --kbd-bg: rgba(255, 255, 255, 0.78);
+      --kbd-border: rgba(169, 125, 45, 0.35);
+      --shadow: 0 12px 32px rgba(42, 36, 22, 0.09);
 
       --bg-page: var(--bg-app);
       --bg-panel: var(--bg-card);
@@ -489,9 +491,10 @@
       color: var(--cream-ink);
     }
 
+    [data-theme="light"] .btn-primary .kbd-hint,
     [data-theme="parchment"] .btn-primary .kbd-hint {
-      background: rgba(251, 247, 238, 0.18);
-      border-color: rgba(251, 247, 238, 0.35);
+      background: rgba(232, 201, 132, 0.16);
+      border-color: rgba(232, 201, 132, 0.35);
       color: var(--cream-ink);
     }
 
@@ -929,186 +932,914 @@
       order: 1;
     }
 
-      .mushaf-book-spread .page-divider {
+    .mushaf-book-spread .page-divider {
+      order: 2;
+    }
+
+    .mushaf-page-col.page-left {
+      order: 3;
+    }
+
+    .mushaf-page-folio {
+      direction: ltr;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--gold-light);
+      padding-bottom: 4px;
+    }
+
+    .mushaf-page-verses {
+      direction: rtl;
+      text-align: right;
+      font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
+      font-size: clamp(1.62rem, 1.9vw, 2.15rem);
+      line-height: 2.35;
+      word-spacing: 0.18em;
+    }
+
+    @media (min-width: 1100px) {
+      .mushaf-book-spread:not(.is-stacked) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 0;
+        align-items: stretch;
+      }
+
+      .mushaf-book-spread:not(.is-stacked) .page-divider {
+        display: none;
+      }
+
+      .mushaf-book-spread:not(.is-stacked) .mushaf-page-col.page-left {
+        order: 1;
+        padding: 4px 26px 8px 6px;
+        border-right: 1px solid rgba(212, 175, 55, 0.34);
+        box-shadow: inset -22px 0 28px -20px var(--spine-shadow);
+      }
+
+      .mushaf-book-spread:not(.is-stacked) .mushaf-page-col.page-right {
         order: 2;
+        padding: 4px 6px 8px 26px;
+        box-shadow: inset 22px 0 28px -20px var(--spine-shadow);
       }
+    }
 
-      .mushaf-page-col.page-left {
-        order: 3;
+    .verse-block {
+      display: inline;
+      direction: rtl;
+      font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
+      line-height: 2.35;
+      padding: 4px 6px;
+      border-radius: 10px;
+      transition: background-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .verse-block.is-active-verse {
+      background: rgba(204, 169, 78, 0.14);
+      box-shadow: inset 0 0 0 1px rgba(204, 169, 78, 0.42);
+    }
+
+    .word-token {
+      display: inline-block;
+      direction: rtl;
+      font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
+      line-height: 2.35;
+      padding: 1px 6px;
+      margin: 0 2px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.1s ease, color 0.1s ease, transform 0.08s ease;
+    }
+
+    .word-token:hover {
+      background: var(--gold-soft);
+    }
+
+    .word-token.is-active-word {
+      background: var(--accent-gold);
+      color: var(--cream-ink);
+      font-weight: 700;
+      box-shadow: 0 0 18px rgba(204, 169, 78, 0.48);
+      transform: translateY(-2px);
+    }
+
+    [data-theme="light"] .word-token.is-active-word,
+    [data-theme="parchment"] .word-token.is-active-word {
+      color: #fffdf8;
+      box-shadow: 0 2px 12px rgba(169, 125, 45, 0.35);
+    }
+
+    .word-token.is-hover-secondary {
+      background: rgba(110, 231, 183, 0.22);
+      color: var(--text-primary);
+      box-shadow: inset 0 0 0 1px rgba(110, 231, 183, 0.55);
+    }
+
+    .ayah-marker {
+      display: inline-block;
+      margin: 0 6px;
+      font-size: 0.72em;
+      color: var(--gold-light);
+      font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
+      line-height: 2.35;
+      user-select: none;
+    }
+
+    /* Synchronized Translation Card */
+    .translation-card {
+      background: var(--bg-translation);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--accent-gold);
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .translation-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .verse-chip {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--gold-soft);
+      color: var(--gold-light);
+      border: 1px solid rgba(204, 169, 78, 0.45);
+    }
+
+    .translator-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--gold-light);
+      font-style: italic;
+    }
+
+    .translation-body {
+      font-size: 1.06rem;
+      line-height: 1.72;
+      color: var(--text-primary);
+    }
+
+    .toast-bar {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 4px;
+    }
+
+    .toast-msg {
+      color: var(--text-secondary);
+      text-align: right;
+    }
+
+    /* Header User Pill & Sync Chip */
+    .user-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 6px 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .user-avatar {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--gold-soft);
+      border: 1px solid var(--accent-gold);
+      color: var(--gold-light);
+      display: grid;
+      place-items: center;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .sync-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      background: var(--live-soft);
+      color: var(--live-ink);
+      border: 1px solid rgba(92, 214, 155, 0.32);
+    }
+
+    .sync-chip.is-saving {
+      background: var(--gold-soft);
+      color: var(--gold-light);
+      border-color: rgba(216, 174, 99, 0.45);
+    }
+
+    .sync-chip.is-guest {
+      background: rgba(156, 178, 167, 0.14);
+      color: var(--text-muted);
+      border-color: var(--border);
+    }
+
+    .user-action-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .user-action-btn:hover {
+      background: var(--bg-elevated-hover);
+      border-color: var(--accent-gold);
+      color: var(--text-primary);
+    }
+
+    /* Resume Reading Banner */
+    .resume-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(90deg, var(--gold-soft), rgba(216, 174, 99, 0.04));
+      font-size: 0.84rem;
+    }
+
+    .resume-banner.visible {
+      display: flex;
+    }
+
+    .resume-banner-info {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .resume-banner-info strong {
+      color: var(--gold-light);
+    }
+
+    .resume-banner-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bookmark-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .bookmark-btn:hover {
+      border-color: var(--accent-gold);
+      color: var(--text-primary);
+    }
+
+    .bookmark-btn.is-bookmarked {
+      background: var(--gold-soft);
+      border-color: var(--accent-gold);
+      color: var(--gold-light);
+    }
+
+    .app-shell.is-hidden {
+      display: none;
+    }
+
+    /* First-Time Landing & Auth Gate */
+    .auth-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      overflow-y: auto;
+      background-color: #E6E1D6;
+      background-image: url('/static/bg_pattern.webp');
+      background-repeat: repeat;
+      background-position: center center;
+      background-size: 576px 768px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 28px;
+    }
+
+    .auth-gate.is-hidden {
+      display: none;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 1200px;
+      min-height: clamp(660px, 84vh, 780px);
+      background: #FAF7F0;
+      border-radius: 26px;
+      padding: 18px;
+      display: grid;
+      grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+      box-shadow: 0 28px 76px rgba(19, 35, 30, 0.22), 0 6px 20px rgba(19, 35, 30, 0.08);
+      border: 1px solid rgba(27, 59, 50, 0.10);
+      color: #13231E;
+    }
+
+    @media (max-width: 880px) {
+      .auth-card {
+        grid-template-columns: 1fr;
+        min-height: auto;
+        padding: 12px;
       }
+    }
 
-      .mushaf-page-folio {
-        direction: ltr;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.72rem;
-        font-weight: 600;
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
-        color: var(--gold-light);
-        padding-bottom: 4px;
+    .auth-left-panel {
+      position: relative;
+      background: #13231E;
+      border-radius: 14px;
+      padding: 22px 24px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      overflow: hidden;
+      color: #FAF7F0;
+    }
+
+    .auth-left-glow {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 34% 44%, rgba(164, 134, 62, 0.24) 0%, rgba(34, 58, 45, 0.22) 45%, rgba(15, 29, 24, 0.72) 82%),
+        radial-gradient(circle at 75% 82%, rgba(15, 32, 26, 0.85) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .auth-left-top {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .auth-wordmark {
+      font-family: "Inter", system-ui, sans-serif;
+      font-size: 1.24rem;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      display: inline-flex;
+      align-items: baseline;
+    }
+
+    .auth-wordmark-iqra {
+      color: #FAF7F0;
+    }
+
+    .auth-wordmark-lens {
+      color: #D8AE63;
+    }
+
+    .btn-guest-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(250, 247, 240, 0.08);
+      border: 1px solid rgba(250, 247, 240, 0.20);
+      color: rgba(250, 247, 240, 0.92);
+      font-family: inherit;
+      font-size: 0.77rem;
+      font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+
+    .btn-guest-pill:hover {
+      background: rgba(216, 174, 99, 0.18);
+      border-color: rgba(216, 174, 99, 0.55);
+      color: #E8C984;
+    }
+
+    .auth-left-center {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+      margin: auto 0;
+      padding: 4px 6px;
+    }
+
+    .auth-calligraphy-wrap {
+      width: min(368px, 84%);
+      aspect-ratio: 1 / 1;
+      display: grid;
+      place-items: center;
+      position: relative;
+    }
+
+    .auth-calligraphy-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: url(#calligraphy-gold);
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .auth-ayah-quote {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 1.44rem;
+      font-weight: 500;
+      line-height: 1.3;
+      color: rgba(250, 247, 240, 0.94);
+      margin-top: 2px;
+    }
+
+    .auth-ayah-ref {
+      font-size: 0.82rem;
+      font-weight: 400;
+      letter-spacing: 0.01em;
+      color: rgba(250, 247, 240, 0.62);
+    }
+
+    .auth-left-bottom {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: center;
+      padding-top: 4px;
+    }
+
+    .auth-carousel-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .carousel-pill {
+      width: 24px;
+      height: 3.5px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(250, 247, 240, 0.24);
+      cursor: pointer;
+      padding: 0;
+      transition: width 0.2s ease, background 0.2s ease;
+    }
+
+    .carousel-pill:hover {
+      background: rgba(216, 174, 99, 0.6);
+    }
+
+    .carousel-pill.active {
+      width: 26px;
+      background: #D8AE63;
+    }
+
+    .auth-right-panel {
+      padding: 48px 56px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: #FAF7F0;
+    }
+
+    .auth-right-inner {
+      width: 100%;
+      max-width: 432px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    @media (max-width: 560px) {
+      .auth-right-panel {
+        padding: 26px 18px 24px;
       }
+    }
 
-      .mushaf-page-verses {
-        direction: rtl;
-        text-align: right;
-        font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
-        font-size: clamp(1.62rem, 1.9vw, 2.15rem);
-        line-height: 2.35;
-        word-spacing: 0.18em;
+    .auth-mode-header {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .auth-heading {
+      font-size: 2.25rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: #13231E;
+    }
+
+    .auth-subheading {
+      font-size: 0.9rem;
+      color: #7A756C;
+    }
+
+    .auth-inline-switch {
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: inherit;
+      font-size: inherit;
+      font-weight: 500;
+      color: #C79A4B;
+      cursor: pointer;
+      transition: color 0.15s ease;
+    }
+
+    .auth-inline-switch:hover {
+      color: #9A6D1F;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .auth-form.is-hidden {
+      display: none;
+    }
+
+    .auth-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 520px) {
+      .auth-row-2 {
+        grid-template-columns: 1fr;
       }
+    }
 
-      @media (min-width: 1100px) {
-        .mushaf-book-spread:not(.is-stacked) {
-          display: grid;
-          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-          gap: 0;
-          align-items: stretch;
-        }
+    .auth-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
 
-        .mushaf-book-spread:not(.is-stacked) .page-divider {
-          display: none;
-        }
+    .auth-input {
+      width: 100%;
+      padding: 13px 15px;
+      border-radius: 9px;
+      border: 1px solid #E4DFD5;
+      background: #F2EFE9;
+      color: #13231E;
+      font-family: inherit;
+      font-size: 0.92rem;
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
 
-        .mushaf-book-spread:not(.is-stacked) .mushaf-page-col.page-left {
-          order: 1;
-          padding: 4px 26px 8px 6px;
-          border-right: 1px solid rgba(212, 175, 55, 0.34);
-          box-shadow: inset -22px 0 28px -20px var(--spine-shadow);
-        }
+    .auth-input::placeholder {
+      color: #9A958B;
+    }
 
-        .mushaf-book-spread:not(.is-stacked) .mushaf-page-col.page-right {
-          order: 2;
-          padding: 4px 6px 8px 26px;
-          box-shadow: inset 22px 0 28px -20px var(--spine-shadow);
-        }
-      }
+    .auth-input:focus {
+      outline: none;
+      background: #FAF7F0;
+      border-color: #1B3B32;
+      box-shadow: 0 0 0 3px rgba(27, 59, 50, 0.10);
+    }
 
-      .verse-block {
-        display: inline;
-        direction: rtl;
-        font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
-        line-height: 2.35;
-        padding: 4px 6px;
-        border-radius: 10px;
-        transition: background-color 0.18s ease, box-shadow 0.18s ease;
-      }
+    .auth-input.has-toggle {
+      padding-right: 42px;
+    }
 
-      .verse-block.is-active-verse {
-        background: rgba(204, 169, 78, 0.14);
-        box-shadow: inset 0 0 0 1px rgba(204, 169, 78, 0.42);
-      }
+    .pw-toggle-btn {
+      position: absolute;
+      right: 9px;
+      background: none;
+      border: none;
+      padding: 5px;
+      color: #8A857C;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      border-radius: 6px;
+    }
 
-      .word-token {
-        display: inline-block;
-        direction: rtl;
-        font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
-        line-height: 2.35;
-        padding: 1px 6px;
-        margin: 0 2px;
-        border-radius: 8px;
-        cursor: pointer;
-        transition: background-color 0.1s ease, color 0.1s ease, transform 0.08s ease;
-      }
+    .pw-toggle-btn:hover {
+      color: #13231E;
+      background: rgba(27, 59, 50, 0.07);
+    }
 
-      .word-token:hover {
-        background: var(--gold-soft);
-      }
+    .auth-terms {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 0.78rem;
+      color: #4B5751;
+      line-height: 1.4;
+      cursor: pointer;
+      margin: 2px 0 4px;
+    }
 
-      .word-token.is-active-word {
-        background: var(--accent-gold);
-        color: var(--cream-ink);
-        font-weight: 700;
-        box-shadow: 0 0 18px rgba(204, 169, 78, 0.48);
-        transform: translateY(-2px);
-      }
+    .auth-terms input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      accent-color: #1B3B32;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
 
-      [data-theme="parchment"] .word-token.is-active-word {
-        color: #fffdf8;
-        box-shadow: 0 2px 12px rgba(166, 124, 33, 0.35);
-      }
+    .auth-terms-link {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      color: #2B4038;
+    }
 
-      .word-token.is-hover-secondary {
-        background: rgba(110, 231, 183, 0.22);
-        color: var(--text-primary);
-        box-shadow: inset 0 0 0 1px rgba(110, 231, 183, 0.55);
-      }
+    .auth-error {
+      display: none;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #FDECEC;
+      border: 1px solid #F5B8B8;
+      color: #991B1B;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
 
-      .ayah-marker {
-        display: inline-block;
-        margin: 0 6px;
-        font-size: 0.72em;
-        color: var(--gold-light);
-        font-family: 'UthmanicHafs', 'Traditional Arabic', serif;
-        line-height: 2.35;
-        user-select: none;
-      }
+    .auth-error.is-info {
+      background: #F2EFE9;
+      border-color: #D9D2C4;
+      color: #2B4038;
+    }
 
-      /* Synchronized Translation Card */
-      .translation-card {
-        background: var(--bg-translation);
-        border: 1px solid var(--border-strong);
-        border-left: 4px solid var(--accent-gold);
-        border-radius: var(--radius-md);
-        padding: 16px 20px;
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-      }
+    .auth-error.visible {
+      display: block;
+    }
 
-      .translation-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        flex-wrap: wrap;
-      }
+    .auth-cta-btn {
+      width: 100%;
+      padding: 13px 20px;
+      border-radius: 9px;
+      border: none;
+      background: #1B3B32;
+      color: #E8C984;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      transition: background 0.16s ease, transform 0.08s ease;
+    }
 
-      .verse-chip {
-        font-family: "JetBrains Mono", monospace;
-        font-size: 0.82rem;
-        font-weight: 600;
-        padding: 3px 10px;
-        border-radius: 999px;
-        background: var(--gold-soft);
-        color: var(--gold-light);
-        border: 1px solid rgba(204, 169, 78, 0.45);
-      }
+    .auth-cta-btn:hover {
+      background: #234A3F;
+    }
 
-      .translator-label {
-        font-size: 0.78rem;
-        font-weight: 600;
-        color: var(--gold-light);
-        font-style: italic;
-      }
+    .auth-cta-btn:active {
+      transform: translateY(1px);
+    }
 
-      .translation-body {
-        font-size: 1.06rem;
-        line-height: 1.72;
-        color: var(--text-primary);
-      }
+    .auth-cta-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
 
-      .toast-bar {
-        font-size: 0.8rem;
-        color: var(--text-muted);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        padding: 0 4px;
-      }
+    .auth-divider {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: #918C83;
+      font-size: 0.75rem;
+      margin-top: 2px;
+    }
 
-      .toast-msg {
-        color: var(--text-secondary);
-        text-align: right;
-      }
+    .auth-divider::before,
+    .auth-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: #E4DFD4;
+    }
+
+    .auth-social-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .auth-social-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid #DDD8CD;
+      background: #FAF7F0;
+      color: #1F2D27;
+      font-family: inherit;
+      font-size: 0.83rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .auth-social-btn:hover {
+      background: #F2EFE9;
+      border-color: #C7C0B2;
+    }
   </style>
 </head>
 
 <body>
-  <div class="app-shell">
+  <!-- Hidden SVG Filter Definition for Calligraphy Recoloring -->
+  <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
+    <defs>
+      <filter id="calligraphy-gold" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="0 0 0 0 0.847  0 0 0 0 0.682  0 0 0 0 0.388  -1 0 0 1 0" />
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- First-Time Landing & Auth Gate -->
+  <section class="auth-gate" id="authGate" aria-label="IqraLens Sign In and Account Creation">
+    <div class="auth-card">
+      <!-- Left Inset Panel (#13231E) -->
+      <div class="auth-left-panel">
+        <div class="auth-left-glow" aria-hidden="true"></div>
+
+        <div class="auth-left-top">
+          <div class="auth-wordmark">
+            <span class="auth-wordmark-iqra">Iqra</span><span class="auth-wordmark-lens">Lens</span>
+          </div>
+          <button class="btn-guest-pill" id="btnExploreGuest" type="button" title="Explore Lens as Guest">
+            <span>Explore Lens</span>
+            <span aria-hidden="true">&rarr;</span>
+          </button>
+        </div>
+
+        <div class="auth-left-center">
+          <div class="auth-calligraphy-wrap">
+            <img src="/static/quran_cal.png" alt="Surah Al-Baqarah 2:152 Calligraphy" class="auth-calligraphy-img" />
+          </div>
+          <p class="auth-ayah-quote" id="authSlideTitle">&ldquo;So remember Me; I will remember you.&rdquo;</p>
+          <span class="auth-ayah-ref" id="authSlideDesc">Surah Al-Baqarah 2:152</span>
+        </div>
+
+        <div class="auth-left-bottom">
+          <div class="auth-carousel-dots" role="tablist" aria-label="IqraLens Highlights">
+            <button class="carousel-pill active" type="button" data-slide="0" role="tab" aria-selected="true"
+              aria-label="Surah Al-Baqarah 2:152"></button>
+            <button class="carousel-pill" type="button" data-slide="1" role="tab" aria-selected="false"
+              aria-label="Point-to-Read Mushaf Tracking"></button>
+            <button class="carousel-pill" type="button" data-slide="2" role="tab" aria-selected="false"
+              aria-label="Word Rescue and Progress Sync"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Auth Panel (#FAF7F0) -->
+      <div class="auth-right-panel">
+        <div class="auth-right-inner">
+          <div class="auth-mode-header">
+            <h2 class="auth-heading" id="authHeading">Create an account</h2>
+            <p class="auth-subheading" id="authSubheading">
+              Already have an account?
+              <button class="auth-inline-switch" id="btnSwitchToSignIn" type="button">Sign in</button>
+            </p>
+          </div>
+
+          <div class="auth-error" id="authError" role="alert"></div>
+
+          <!-- Create Account Form -->
+          <form class="auth-form" id="signupForm" novalidate>
+            <div class="auth-row-2">
+              <div class="auth-input-wrap">
+                <input class="auth-input" id="authFirstName" name="first_name" type="text" autocomplete="given-name"
+                  placeholder="First name" aria-label="First name" required />
+              </div>
+              <div class="auth-input-wrap">
+                <input class="auth-input" id="authLastName" name="last_name" type="text" autocomplete="family-name"
+                  placeholder="Last name" aria-label="Last name" required />
+              </div>
+            </div>
+
+            <div class="auth-input-wrap">
+              <input class="auth-input" id="authSignupEmail" name="email" type="email" autocomplete="email"
+                placeholder="Email" aria-label="Email" required />
+            </div>
+
+            <div class="auth-input-wrap">
+              <input class="auth-input has-toggle" id="authSignupPassword" name="password" type="password"
+                autocomplete="new-password" placeholder="Password" aria-label="Password" minlength="6" required />
+              <button class="pw-toggle-btn" type="button" data-pw-toggle="authSignupPassword"
+                aria-label="Show password">
+                <i data-lucide="eye" style="width: 17px; height: 17px;"></i>
+              </button>
+            </div>
+
+            <label class="auth-terms">
+              <input id="authTermsCheckbox" type="checkbox" checked required />
+              <span>I agree to the <span class="auth-terms-link">Terms &amp; Conditions</span></span>
+            </label>
+
+            <button class="auth-cta-btn" id="btnSignupSubmit" type="submit">Create account</button>
+          </form>
+
+          <!-- Sign In Form -->
+          <form class="auth-form is-hidden" id="signinForm" novalidate>
+            <div class="auth-input-wrap">
+              <input class="auth-input" id="authSigninEmail" name="email" type="email" autocomplete="email"
+                placeholder="Email" aria-label="Email" required />
+            </div>
+
+            <div class="auth-input-wrap">
+              <input class="auth-input has-toggle" id="authSigninPassword" name="password" type="password"
+                autocomplete="current-password" placeholder="Password" aria-label="Password" required />
+              <button class="pw-toggle-btn" type="button" data-pw-toggle="authSigninPassword"
+                aria-label="Show password">
+                <i data-lucide="eye" style="width: 17px; height: 17px;"></i>
+              </button>
+            </div>
+
+            <button class="auth-cta-btn" id="btnSigninSubmit" type="submit">Sign in</button>
+          </form>
+
+          <div class="auth-divider"><span>Or continue with</span></div>
+
+          <div class="auth-social-row">
+            <button class="auth-social-btn" id="btnSocialGoogle" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#EA4335"
+                  d="M12 10.2v3.9h5.5c-.24 1.25-.96 2.31-2.04 3.02l3.3 2.56c1.92-1.77 3.04-4.38 3.04-7.48 0-.72-.06-1.41-.19-2.08H12z" />
+                <path fill="#34A853"
+                  d="M12 22c2.75 0 5.06-.91 6.75-2.46l-3.3-2.56c-.91.61-2.08.98-3.45.98-2.65 0-4.9-1.79-5.7-4.2H2.89v2.64C4.57 19.74 8.02 22 12 22z" />
+                <path fill="#4A90E2"
+                  d="M6.3 13.76A5.99 5.99 0 0 1 5.98 12c0-.61.11-1.2.32-1.76V7.6H2.89A9.98 9.98 0 0 0 2 12c0 1.61.39 3.14 1.08 4.4l3.22-2.64z" />
+                <path fill="#FBBC05"
+                  d="M12 6.04c1.5 0 2.84.52 3.9 1.53l2.92-2.92C17.05 2.99 14.74 2 12 2 8.02 2 4.57 4.26 2.89 7.6l3.41 2.64c.8-2.41 3.05-4.2 5.7-4.2z" />
+              </svg>
+              <span>Google</span>
+            </button>
+            <button class="auth-social-btn" id="btnSocialApple" type="button">
+              <svg width="15" height="16" viewBox="0 0 17 20" fill="#13231E" aria-hidden="true">
+                <path
+                  d="M13.68 10.58c-.02-2.16 1.76-3.2 1.84-3.25-1-1.47-2.56-1.67-3.11-1.7-1.31-.14-2.58.78-3.25.78-.68 0-1.71-.76-2.82-.74-1.44.02-2.77.84-3.51 2.13-1.51 2.62-.38 6.49 1.07 8.61.72 1.04 1.57 2.2 2.69 2.16 1.08-.04 1.49-.7 2.8-.7 1.3 0 1.67.7 2.81.68 1.16-.02 1.89-1.05 2.6-2.09.82-1.2 1.16-2.37 1.18-2.43-.03-.01-2.28-.88-2.3-3.45zm-2.14-6.35c.6-.73 1-1.73.89-2.73-.86.04-1.92.58-2.53 1.3-.55.64-1.04 1.67-.91 2.65.96.08 1.95-.49 2.55-1.22z" />
+              </svg>
+              <span>Apple</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="app-shell is-hidden" id="appShell">
     <header class="topbar">
       <div class="brand">
         <div class="brand-icon">
@@ -1121,10 +1852,6 @@
       </div>
 
       <div class="connection-bar">
-        <button class="pill theme-pill" id="btnThemeToggle" type="button" title="Switch Emerald / Parchment theme">
-          <i data-lucide="sun-moon" style="width: 14px; height: 14px;"></i>
-          <span id="themeToggleLabel">Parchment</span>
-        </button>
         <span class="pill" id="ssePill">
           <span class="dot" id="sseDot"></span>
           <span id="sseLabel">Connecting SSE…</span>
@@ -1133,6 +1860,17 @@
           <i data-lucide="scan" style="width: 14px; height: 14px;"></i>
           <span id="calLabel">Checking calibration…</span>
         </span>
+        <button class="pill theme-pill" id="btnThemeToggle" type="button"
+          title="Toggle Daylight Mushaf / Tahajjud Night theme">
+          <i data-lucide="sun-moon" style="width: 14px; height: 14px;"></i>
+          <span id="themeToggleLabel">Dark</span>
+        </button>
+        <div class="user-pill" id="userPill">
+          <span class="user-avatar" id="userAvatar">G</span>
+          <span id="userDisplayName">Guest</span>
+          <span class="sync-chip is-guest" id="syncStatusChip">Local</span>
+          <button class="user-action-btn" id="btnAuthAction" type="button">Sign in</button>
+        </div>
       </div>
     </header>
 
@@ -1271,6 +2009,18 @@
           </div>
 
           <div class="control-group">
+            <span class="control-label">Tap Mode</span>
+            <div class="segmented" role="group" aria-label="Word Tap Playback Mode">
+              <button class="seg-btn active" data-playback-mode="ayah_flow" type="button">
+                Ayah Flow
+              </button>
+              <button class="seg-btn" data-playback-mode="word_rescue" type="button">
+                Word Rescue
+              </button>
+            </div>
+          </div>
+
+          <div class="control-group">
             <span class="control-label">Translation <kbd class="kbd-hint" title="Press T to toggle">T</kbd></span>
             <div class="segmented" role="group" aria-label="Translation Toggle">
               <button class="seg-btn active" data-translation="20" type="button">
@@ -1280,6 +2030,18 @@
                 Abdel Haleem
               </button>
             </div>
+          </div>
+        </div>
+
+        <div class="resume-banner" id="resumeBanner">
+          <div class="resume-banner-info">
+            <i data-lucide="bookmark-check" style="width: 16px; height: 16px; color: var(--accent-gold);"></i>
+            <span id="resumeBannerText">Resume Surah Al-Fatihah, Ayah 1 (Page 1)</span>
+          </div>
+          <div class="resume-banner-actions">
+            <button class="user-action-btn" id="btnResumeJump" type="button">Resume</button>
+            <button class="user-action-btn" id="btnResumeDismiss" type="button"
+              aria-label="Dismiss resume banner">&times;</button>
           </div>
         </div>
 
@@ -1299,23 +2061,29 @@
               <span id="pageTitle">Page 1</span>
               <span id="verseCountLabel">0 verses</span>
             </div>
-              <div class="mushaf-scroll">
-                <div class="mushaf-text" id="mushafText" dir="rtl" lang="ar">
-                  Loading Mushaf page…
-                </div>
+            <div class="mushaf-scroll">
+              <div class="mushaf-text" id="mushafText" dir="rtl" lang="ar">
+                Loading Mushaf page…
               </div>
             </div>
-
-            <article class="translation-card">
-              <div class="translation-head">
-                <span class="verse-chip" id="translationVerseKey">Verse —</span>
-                <span class="translator-label" id="translatorName">Saheeh International</span>
-              </div>
-              <p class="translation-body" id="translationBody">
-                Point at any verse or tap any word in the Mushaf to hear recitation.
-              </p>
-            </article>
           </div>
+
+          <article class="translation-card">
+            <div class="translation-head">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="verse-chip" id="translationVerseKey">Verse —</span>
+                <button class="bookmark-btn" id="btnBookmarkVerse" type="button" title="Bookmark this verse">
+                  <i data-lucide="bookmark" style="width: 13px; height: 13px;"></i>
+                  <span id="bookmarkBtnLabel">Bookmark</span>
+                </button>
+              </div>
+              <span class="translator-label" id="translatorName">Saheeh International</span>
+            </div>
+            <p class="translation-body" id="translationBody">
+              Point at any verse or tap any word in the Mushaf to hear recitation.
+            </p>
+          </article>
+        </div>
       </section>
     </main>
   </div>
@@ -1329,7 +2097,74 @@
       "Click Open Book Bottom-Left",
     ];
 
+    const SURAH_NAMES_LIST = [
+      "", "Al-Fatihah", "Al-Baqarah", "Ali 'Imran", "An-Nisa", "Al-Ma'idah", "Al-An'am", "Al-A'raf",
+      "Al-Anfal", "At-Tawbah", "Yunus", "Hud", "Yusuf", "Ar-Ra'd", "Ibrahim", "Al-Hijr", "An-Nahl",
+      "Al-Isra", "Al-Kahf", "Maryam", "Taha", "Al-Anbya", "Al-Hajj", "Al-Mu'minun", "An-Nur",
+      "Al-Furqan", "Ash-Shu'ara", "An-Naml", "Al-Qasas", "Al-'Ankabut", "Ar-Rum", "Luqman",
+      "As-Sajdah", "Al-Ahzab", "Saba", "Fatir", "Ya-Sin", "As-Saffat", "Sad", "Az-Zumar", "Ghafir",
+      "Fussilat", "Ash-Shuraa", "Az-Zukhruf", "Ad-Dukhan", "Al-Jathiyah", "Al-Ahqaf", "Muhammad",
+      "Al-Fath", "Al-Hujurat", "Qaf", "Adh-Dhariyat", "At-Tur", "An-Najm", "Al-Qamar", "Ar-Rahman",
+      "Al-Waqi'ah", "Al-Hadid", "Al-Mujadila", "Al-Hashr", "Al-Mumtahanah", "As-Saf", "Al-Jumu'ah",
+      "Al-Munafiqun", "At-Taghabun", "At-Talaq", "At-Tahrim", "Al-Mulk", "Al-Qalam", "Al-Haqqah",
+      "Al-Ma'arij", "Nuh", "Al-Jinn", "Al-Muzzammil", "Al-Muddaththir", "Al-Qiyamah", "Al-Insan",
+      "Al-Mursalat", "An-Naba", "An-Nazi'at", "'Abasa", "At-Takwir", "Al-Infitar", "Al-Mutaffifin",
+      "Al-Inshiqaq", "Al-Buruj", "At-Tariq", "Al-A'la", "Al-Ghashiyah", "Al-Fajr", "Al-Balad",
+      "Ash-Shams", "Al-Layl", "Ad-Duhaa", "Ash-Sharh", "At-Tin", "Al-'Alaq", "Al-Qadr",
+      "Al-Bayyinah", "Az-Zalzalah", "Al-'Adiyat", "Al-Qari'ah", "At-Takathur", "Al-'Asr",
+      "Al-Humazah", "Al-Fil", "Quraysh", "Al-Ma'un", "Al-Kawthar", "Al-Kafirun", "An-Nasr",
+      "Al-Masad", "Al-Ikhlas", "Al-Falaq", "An-Nas"
+    ];
+
+    const AUTH_SLIDES = [
+      {
+        title: "\u201CSo remember Me; I will remember you.\u201D",
+        desc: "Surah Al-Baqarah 2:152"
+      },
+      {
+        title: "Point-to-Read Mushaf Tracking",
+        desc: "Fingertip tracking & auto page detection"
+      },
+      {
+        title: "Word Rescue & Progress Sync",
+        desc: "Tap any word & resume where you left off"
+      }
+    ];
+
     const ui = {
+      authGate: document.getElementById("authGate"),
+      appShell: document.getElementById("appShell"),
+      btnExploreGuest: document.getElementById("btnExploreGuest"),
+      authSlideTitle: document.getElementById("authSlideTitle"),
+      authSlideDesc: document.getElementById("authSlideDesc"),
+      carouselPills: Array.from(document.querySelectorAll(".carousel-pill")),
+      btnSocialGoogle: document.getElementById("btnSocialGoogle"),
+      btnSocialApple: document.getElementById("btnSocialApple"),
+      authHeading: document.getElementById("authHeading"),
+      authSubheading: document.getElementById("authSubheading"),
+      authError: document.getElementById("authError"),
+      signupForm: document.getElementById("signupForm"),
+      signinForm: document.getElementById("signinForm"),
+      authFirstName: document.getElementById("authFirstName"),
+      authLastName: document.getElementById("authLastName"),
+      authSignupEmail: document.getElementById("authSignupEmail"),
+      authSignupPassword: document.getElementById("authSignupPassword"),
+      authTermsCheckbox: document.getElementById("authTermsCheckbox"),
+      btnSignupSubmit: document.getElementById("btnSignupSubmit"),
+      authSigninEmail: document.getElementById("authSigninEmail"),
+      authSigninPassword: document.getElementById("authSigninPassword"),
+      btnSigninSubmit: document.getElementById("btnSigninSubmit"),
+      userAvatar: document.getElementById("userAvatar"),
+      userDisplayName: document.getElementById("userDisplayName"),
+      syncStatusChip: document.getElementById("syncStatusChip"),
+      btnAuthAction: document.getElementById("btnAuthAction"),
+      resumeBanner: document.getElementById("resumeBanner"),
+      resumeBannerText: document.getElementById("resumeBannerText"),
+      btnResumeJump: document.getElementById("btnResumeJump"),
+      btnResumeDismiss: document.getElementById("btnResumeDismiss"),
+      btnBookmarkVerse: document.getElementById("btnBookmarkVerse"),
+      bookmarkBtnLabel: document.getElementById("bookmarkBtnLabel"),
+      playbackModeBtns: Array.from(document.querySelectorAll("[data-playback-mode]")),
       btnThemeToggle: document.getElementById("btnThemeToggle"),
       themeToggleLabel: document.getElementById("themeToggleLabel"),
       sseDot: document.getElementById("sseDot"),
@@ -1380,6 +2215,9 @@
     const STORAGE_KEYS = {
       theme: "iqralens_theme",
       spreadLayout: "iqralens_spread_layout",
+      guestActive: "iqralens_guest",
+      guestSettings: "iqralens_guest_settings",
+      guestProgress: "iqralens_guest_progress",
     };
 
     function readStorage(key, fallback) {
@@ -1398,6 +2236,29 @@
       }
     }
 
+    function removeStorage(key) {
+      try {
+        window.localStorage.removeItem(key);
+      } catch (_err) {
+        // Ignore storage errors
+      }
+    }
+
+    function readJsonStorage(key, fallback) {
+      try {
+        const raw = window.localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (_err) {
+        return fallback;
+      }
+    }
+
+    function normalizeThemeName(raw) {
+      const val = String(raw || "").trim().toLowerCase();
+      if (val === "light" || val === "parchment") return "light";
+      return "dark";
+    }
+
     const clientState = {
       renderedPageVersion: -1,
       verses: [],
@@ -1406,22 +2267,51 @@
       editingPage: false,
       lastScrolledVerseKey: null,
       latestPayload: null,
-      theme: readStorage(STORAGE_KEYS.theme, "emerald") === "parchment" ? "parchment" : "emerald",
+      theme: normalizeThemeName(readStorage(STORAGE_KEYS.theme, "dark")),
       spreadLayout: readStorage(STORAGE_KEYS.spreadLayout, "book") === "stacked" ? "stacked" : "book",
+      playbackMode: "ayah_flow",
+      bookmarks: [],
       prevCalibrated: null,
       prevCalibrating: null,
+      user: null,
+      isGuest: false,
+      authMode: "signup",
+      activeSlide: 0,
+      slideTimer: null,
+      sseStarted: false,
+      progressSyncTimer: null,
+      lastSyncedProgressSig: null,
+      workspaceReady: false,
+      resumeTarget: null,
     };
 
+    function setSyncChip(mode, text) {
+      ui.syncStatusChip.classList.remove("is-saving", "is-guest");
+      if (mode === "saving") ui.syncStatusChip.classList.add("is-saving");
+      if (mode === "guest") ui.syncStatusChip.classList.add("is-guest");
+      ui.syncStatusChip.textContent = text;
+    }
+
     function applyTheme(theme) {
-      const next = theme === "parchment" ? "parchment" : "emerald";
+      const next = normalizeThemeName(theme);
       clientState.theme = next;
       document.documentElement.setAttribute("data-theme", next);
-      ui.themeToggleLabel.textContent = next === "parchment" ? "Parchment" : "Emerald";
+      ui.themeToggleLabel.textContent = next === "light" ? "Light" : "Dark";
       ui.btnThemeToggle.setAttribute(
         "aria-label",
-        next === "parchment" ? "Theme: Parchment (click for Emerald)" : "Theme: Emerald (click for Parchment)"
+        next === "light"
+          ? "Theme: Daylight Mushaf (click for Tahajjud Night)"
+          : "Theme: Tahajjud Night (click for Daylight Mushaf)"
       );
       writeStorage(STORAGE_KEYS.theme, next);
+    }
+
+    function applyPlaybackModeUI(mode) {
+      const next = mode === "word_rescue" ? "word_rescue" : "ayah_flow";
+      clientState.playbackMode = next;
+      ui.playbackModeBtns.forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.playbackMode === next);
+      });
     }
 
     function applySpreadLayoutUI(spreadMode) {
@@ -1437,6 +2327,7 @@
     }
 
     applyTheme(clientState.theme);
+    applyPlaybackModeUI(clientState.playbackMode);
 
     function toArabicDigits(num) {
       const digits = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
@@ -1449,19 +2340,218 @@
         .replace(/\u06DF/g, "\u0652");
     }
 
-    async function apiPost(url, body) {
+    async function apiRequest(url, method, body) {
       const resp = await fetch(url, {
-        method: "POST",
+        method,
+        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+        body: body !== undefined ? JSON.stringify(body) : undefined,
       });
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok) {
         const msg = data.detail || `Request failed (${resp.status})`;
-        ui.statusMessage.textContent = msg;
         throw new Error(msg);
       }
       return data;
+    }
+
+    async function apiPost(url, body) {
+      try {
+        return await apiRequest(url, "POST", body);
+      } catch (err) {
+        ui.statusMessage.textContent = err.message;
+        throw err;
+      }
+    }
+
+    async function syncUserState(patch) {
+      if (!clientState.user) return null;
+      setSyncChip("saving", "Saving…");
+      try {
+        const res = await apiRequest("/api/user/state", "PATCH", patch);
+        if (res && res.user) {
+          clientState.user = res.user;
+          if (res.user.progress && Array.isArray(res.user.progress.bookmarks)) {
+            clientState.bookmarks = res.user.progress.bookmarks;
+            updateBookmarkButton();
+          }
+        }
+        setSyncChip("saved", "Saved");
+        return res;
+      } catch (err) {
+        setSyncChip("saving", "Retry");
+        return null;
+      }
+    }
+
+    function saveGuestStateSnapshot() {
+      if (clientState.user) return;
+      const guestSettings = readJsonStorage(STORAGE_KEYS.guestSettings, {});
+      guestSettings.theme = clientState.theme;
+      guestSettings.playback_mode = clientState.playbackMode;
+      guestSettings.bookmarks = clientState.bookmarks;
+      if (clientState.latestPayload) {
+        guestSettings.reciter_id = clientState.latestPayload.reciter_id;
+        guestSettings.translation_id = clientState.latestPayload.translation_id;
+        guestSettings.y_offset = clientState.latestPayload.y_offset;
+        guestSettings.spread_mode = clientState.latestPayload.spread_mode;
+      }
+      writeStorage(STORAGE_KEYS.guestSettings, JSON.stringify(guestSettings));
+    }
+
+    function showAuthError(message, isInfo = false) {
+      if (!message) {
+        ui.authError.textContent = "";
+        ui.authError.classList.remove("visible", "is-info");
+        return;
+      }
+      ui.authError.textContent = message;
+      ui.authError.classList.toggle("is-info", Boolean(isInfo));
+      ui.authError.classList.add("visible");
+    }
+
+    function setAuthMode(mode) {
+      clientState.authMode = mode === "signin" ? "signin" : "signup";
+      const isSignup = clientState.authMode === "signup";
+      showAuthError("");
+
+      ui.signupForm.classList.toggle("is-hidden", !isSignup);
+      ui.signinForm.classList.toggle("is-hidden", isSignup);
+
+      ui.authHeading.textContent = isSignup ? "Create an account" : "Sign in";
+      ui.authSubheading.innerHTML = isSignup
+        ? 'Already have an account? <button class="auth-inline-switch" id="btnDynamicAuthSwitch" type="button">Sign in</button>'
+        : 'New to IqraLens? <button class="auth-inline-switch" id="btnDynamicAuthSwitch" type="button">Create an account</button>';
+
+      const dynBtn = document.getElementById("btnDynamicAuthSwitch");
+      if (dynBtn) {
+        dynBtn.addEventListener("click", () => setAuthMode(isSignup ? "signin" : "signup"));
+      }
+    }
+
+    function setCarouselSlide(index) {
+      const idx = ((index % AUTH_SLIDES.length) + AUTH_SLIDES.length) % AUTH_SLIDES.length;
+      clientState.activeSlide = idx;
+      const slide = AUTH_SLIDES[idx];
+      ui.authSlideTitle.textContent = slide.title;
+      ui.authSlideDesc.textContent = slide.desc;
+      ui.carouselPills.forEach((pill, i) => {
+        const active = i === idx;
+        pill.classList.toggle("active", active);
+        pill.setAttribute("aria-selected", active ? "true" : "false");
+      });
+    }
+
+    function startCarouselAutoplay() {
+      stopCarouselAutoplay();
+    }
+
+    function stopCarouselAutoplay() {
+      if (clientState.slideTimer) {
+        window.clearInterval(clientState.slideTimer);
+        clientState.slideTimer = null;
+      }
+    }
+
+    function updateUserHeaderPill() {
+      if (clientState.user) {
+        const first = clientState.user.first_name || "Reader";
+        const last = clientState.user.last_name || "";
+        const initials = `${first.charAt(0)}${last.charAt(0)}`.toUpperCase() || "I";
+        const lastInitial = last ? ` ${last.charAt(0)}.` : "";
+        ui.userAvatar.textContent = initials;
+        ui.userDisplayName.textContent = `${first}${lastInitial}`;
+        setSyncChip("saved", "Saved");
+        ui.btnAuthAction.textContent = "Sign out";
+      } else {
+        ui.userAvatar.textContent = "G";
+        ui.userDisplayName.textContent = "Guest";
+        setSyncChip("guest", "Local");
+        ui.btnAuthAction.textContent = "Sign in";
+      }
+    }
+
+    function maybeShowResumeBanner(progress) {
+      if (!progress) {
+        ui.resumeBanner.classList.remove("visible");
+        clientState.resumeTarget = null;
+        return;
+      }
+      const page = Number(progress.last_page || 1);
+      const surah = Number(progress.last_surah || 1);
+      const ayah = Number(progress.last_ayah || 1);
+      const visited = Array.isArray(progress.pages_visited) ? progress.pages_visited : [];
+      const hasHistory = page > 1 || surah > 1 || ayah > 1 || visited.length > 1;
+      if (!hasHistory) {
+        ui.resumeBanner.classList.remove("visible");
+        clientState.resumeTarget = null;
+        return;
+      }
+      const surahName = SURAH_NAMES_LIST[surah] || `Surah ${surah}`;
+      clientState.resumeTarget = { page, surah, ayah, verseKey: `${surah}:${ayah}` };
+      ui.resumeBannerText.innerHTML =
+        `Resume <strong>Surah ${surahName}, Ayah ${ayah}</strong> (Page ${page})`;
+      ui.resumeBanner.classList.add("visible");
+    }
+
+    function enterWorkspace({ user = null, guest = false, state = null, showResume = false } = {}) {
+      clientState.user = user;
+      clientState.isGuest = Boolean(guest && !user);
+
+      if (user) {
+        removeStorage(STORAGE_KEYS.guestActive);
+        const settings = user.settings || {};
+        if (settings.theme) applyTheme(settings.theme);
+        if (settings.playback_mode) applyPlaybackModeUI(settings.playback_mode);
+        clientState.bookmarks = Array.isArray(user.progress && user.progress.bookmarks)
+          ? [...user.progress.bookmarks]
+          : [];
+        if (showResume) {
+          maybeShowResumeBanner(user.progress);
+        } else {
+          ui.resumeBanner.classList.remove("visible");
+        }
+      } else {
+        writeStorage(STORAGE_KEYS.guestActive, "true");
+        const guestSettings = readJsonStorage(STORAGE_KEYS.guestSettings, {});
+        if (guestSettings.theme) applyTheme(guestSettings.theme);
+        if (guestSettings.playback_mode) applyPlaybackModeUI(guestSettings.playback_mode);
+        clientState.bookmarks = Array.isArray(guestSettings.bookmarks) ? [...guestSettings.bookmarks] : [];
+        const guestProgress = readJsonStorage(STORAGE_KEYS.guestProgress, null);
+        if (showResume && guestProgress) {
+          maybeShowResumeBanner(guestProgress);
+        } else {
+          ui.resumeBanner.classList.remove("visible");
+        }
+      }
+
+      updateUserHeaderPill();
+      updateBookmarkButton();
+      ui.authGate.classList.add("is-hidden");
+      ui.appShell.classList.remove("is-hidden");
+      stopCarouselAutoplay();
+
+      if (state) {
+        applyState(state);
+      }
+      clientState.workspaceReady = true;
+      if (!clientState.sseStarted) {
+        clientState.sseStarted = true;
+        connectSSE();
+      }
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+    }
+
+    function openAuthGate(mode = "signin") {
+      setAuthMode(mode);
+      ui.appShell.classList.add("is-hidden");
+      ui.authGate.classList.remove("is-hidden");
+      startCarouselAutoplay();
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
     }
 
     function buildVerseElement(verse) {
@@ -1476,7 +2566,7 @@
           wSpan.className = "word-token";
           wSpan.dataset.verseKey = verse.verse_key;
           wSpan.dataset.wordIndex = String(w.word_index);
-          wSpan.title = `Click to recite from ${verse.verse_key} (word #${w.word_index})`;
+          wSpan.title = `Click to recite ${verse.verse_key} (word #${w.word_index})`;
           wSpan.textContent = formatUthmaniText(w.text_uthmani);
           vSpan.appendChild(wSpan);
           vSpan.appendChild(document.createTextNode(" "));
@@ -1643,6 +2733,19 @@
       }
     }
 
+    function getActiveVerseKeyForDisplay(state) {
+      const targetState = state || clientState.latestPayload || {};
+      return targetState.display_verse_key || targetState.verse_key || targetState.last_verse_key || null;
+    }
+
+    function updateBookmarkButton(state) {
+      const vk = getActiveVerseKeyForDisplay(state);
+      const isSaved = Boolean(vk && clientState.bookmarks.includes(vk));
+      ui.btnBookmarkVerse.classList.toggle("is-bookmarked", isSaved);
+      ui.bookmarkBtnLabel.textContent = isSaved ? "Bookmarked" : "Bookmark";
+      ui.btnBookmarkVerse.disabled = !vk;
+    }
+
     function updateTranslationCard(state) {
       const displayVk = state.display_verse_key || state.verse_key;
       const tid = String(state.translation_id || 20);
@@ -1664,6 +2767,52 @@
       ui.translationBtns.forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.translation === tid);
       });
+      updateBookmarkButton(state);
+    }
+
+    function scheduleProgressSync(state) {
+      if (!clientState.workspaceReady || !state) return;
+      const pageNum = Number(state.right_page || state.page_number || 1);
+      const vk = state.audio_verse_key || state.verse_key || state.display_verse_key || state.last_verse_key || "1:1";
+      const parts = String(vk).split(":");
+      const surahNum = Math.max(1, Number(parts[0]) || 1);
+      const ayahNum = Math.max(1, Number(parts[1]) || 1);
+      const wordIdx = state.word_index != null ? Number(state.word_index) : null;
+      const sig = `${pageNum}|${surahNum}|${ayahNum}|${wordIdx ?? ""}`;
+
+      if (clientState.lastSyncedProgressSig === null) {
+        clientState.lastSyncedProgressSig = sig;
+        return;
+      }
+      if (sig === clientState.lastSyncedProgressSig) return;
+      clientState.lastSyncedProgressSig = sig;
+
+      const progressPayload = {
+        last_page: pageNum,
+        last_surah: surahNum,
+        last_ayah: ayahNum,
+        last_word_index: wordIdx,
+      };
+
+      if (!clientState.user) {
+        const prev = readJsonStorage(STORAGE_KEYS.guestProgress, { pages_visited: [] });
+        const visited = Array.isArray(prev.pages_visited) ? prev.pages_visited : [];
+        if (!visited.includes(pageNum)) visited.push(pageNum);
+        writeStorage(
+          STORAGE_KEYS.guestProgress,
+          JSON.stringify({ ...progressPayload, pages_visited: visited.slice(-100) })
+        );
+        return;
+      }
+
+      if (clientState.progressSyncTimer) {
+        window.clearTimeout(clientState.progressSyncTimer);
+      }
+      setSyncChip("saving", "Saving…");
+      clientState.progressSyncTimer = window.setTimeout(() => {
+        clientState.progressSyncTimer = null;
+        syncUserState({ progress: progressPayload });
+      }, 1000);
     }
 
     function applyState(state) {
@@ -1760,6 +2909,7 @@
           ui.setupAccordion.open = true;
         } else if (!isCalibrating && clientState.prevCalibrating && isCalibrated) {
           ui.setupAccordion.open = false;
+          if (clientState.user) setSyncChip("saved", "Saved");
         }
       }
       clientState.prevCalibrated = isCalibrated;
@@ -1801,11 +2951,194 @@
 
       updateWordHighlights(state);
       updateTranslationCard(state);
+      scheduleProgressSync(state);
     }
 
-    // Event bindings
-    ui.btnThemeToggle.addEventListener("click", () => {
-      applyTheme(clientState.theme === "emerald" ? "parchment" : "emerald");
+    // Auth gate bindings
+    setAuthMode("signup");
+    setCarouselSlide(0);
+
+    ui.carouselPills.forEach((pill) => {
+      pill.addEventListener("click", () => {
+        setCarouselSlide(Number(pill.dataset.slide || 0));
+      });
+    });
+
+    [ui.btnSocialGoogle, ui.btnSocialApple].forEach((btn) => {
+      if (!btn) return;
+      btn.addEventListener("click", () => {
+        showAuthError(
+          "Local companion mode is active — create an account with email above or click Explore Lens →.",
+          true
+        );
+      });
+    });
+
+    document.querySelectorAll("[data-pw-toggle]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = document.getElementById(btn.dataset.pwToggle);
+        if (!target) return;
+        const show = target.type === "password";
+        target.type = show ? "text" : "password";
+        btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+        btn.innerHTML = show
+          ? '<i data-lucide="eye-off" style="width: 17px; height: 17px;"></i>'
+          : '<i data-lucide="eye" style="width: 17px; height: 17px;"></i>';
+        if (window.lucide) window.lucide.createIcons();
+      });
+    });
+
+    ui.btnExploreGuest.addEventListener("click", () => {
+      enterWorkspace({ user: null, guest: true, showResume: true });
+    });
+
+    ui.signupForm.addEventListener("submit", async (evt) => {
+      evt.preventDefault();
+      showAuthError("");
+      const firstName = ui.authFirstName.value.trim();
+      const lastName = ui.authLastName.value.trim();
+      const email = ui.authSignupEmail.value.trim();
+      const password = ui.authSignupPassword.value;
+      const acceptTerms = ui.authTermsCheckbox.checked;
+
+      if (!firstName || !lastName) {
+        showAuthError("Please enter your first and last name.");
+        return;
+      }
+      if (!email || !email.includes("@")) {
+        showAuthError("Please enter a valid email address.");
+        return;
+      }
+      if (password.length < 6) {
+        showAuthError("Password must be at least 6 characters.");
+        return;
+      }
+      if (!acceptTerms) {
+        showAuthError("Please accept the Terms & Conditions to create an account.");
+        return;
+      }
+
+      ui.btnSignupSubmit.disabled = true;
+      ui.btnSignupSubmit.textContent = "Creating account…";
+      try {
+        const res = await apiRequest("/api/auth/signup", "POST", {
+          first_name: firstName,
+          last_name: lastName,
+          email,
+          password,
+          accept_terms: acceptTerms,
+          theme: clientState.theme,
+        });
+        enterWorkspace({ user: res.user, guest: false, state: res.state, showResume: false });
+      } catch (err) {
+        showAuthError(err.message);
+      } finally {
+        ui.btnSignupSubmit.disabled = false;
+        ui.btnSignupSubmit.textContent = "Create account";
+      }
+    });
+
+    ui.signinForm.addEventListener("submit", async (evt) => {
+      evt.preventDefault();
+      showAuthError("");
+      const email = ui.authSigninEmail.value.trim();
+      const password = ui.authSigninPassword.value;
+      if (!email || !password) {
+        showAuthError("Please enter your email and password.");
+        return;
+      }
+
+      ui.btnSigninSubmit.disabled = true;
+      ui.btnSigninSubmit.textContent = "Signing in…";
+      try {
+        const res = await apiRequest("/api/auth/signin", "POST", { email, password });
+        enterWorkspace({ user: res.user, guest: false, state: res.state, showResume: true });
+      } catch (err) {
+        showAuthError(err.message);
+      } finally {
+        ui.btnSigninSubmit.disabled = false;
+        ui.btnSigninSubmit.textContent = "Sign in";
+      }
+    });
+
+    ui.btnAuthAction.addEventListener("click", async () => {
+      if (clientState.user) {
+        try {
+          const res = await apiRequest("/api/auth/logout", "POST", {});
+          clientState.user = null;
+          clientState.isGuest = false;
+          removeStorage(STORAGE_KEYS.guestActive);
+          if (res && res.state) applyState(res.state);
+        } catch (_err) {
+          clientState.user = null;
+        }
+        openAuthGate("signin");
+      } else {
+        openAuthGate("signin");
+      }
+    });
+
+    // Resume banner actions
+    ui.btnResumeJump.addEventListener("click", async () => {
+      const target = clientState.resumeTarget;
+      ui.resumeBanner.classList.remove("visible");
+      if (!target) return;
+      try {
+        const state = await apiPost("/api/page", { page: target.page });
+        applyState(state);
+        const verseEl = ui.mushafText.querySelector(
+          `.verse-block[data-verse-key="${CSS.escape(target.verseKey)}"]`
+        );
+        if (verseEl) {
+          verseEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      } catch (_err) { }
+    });
+
+    ui.btnResumeDismiss.addEventListener("click", () => {
+      ui.resumeBanner.classList.remove("visible");
+    });
+
+    // Bookmark toggle
+    ui.btnBookmarkVerse.addEventListener("click", async () => {
+      const vk = getActiveVerseKeyForDisplay();
+      if (!vk) return;
+      const idx = clientState.bookmarks.indexOf(vk);
+      if (idx >= 0) {
+        clientState.bookmarks.splice(idx, 1);
+      } else {
+        clientState.bookmarks.push(vk);
+      }
+      updateBookmarkButton();
+      if (clientState.user) {
+        await syncUserState({ progress: { bookmark_toggle: vk } });
+      } else {
+        saveGuestStateSnapshot();
+      }
+    });
+
+    // Playback mode toggle
+    ui.playbackModeBtns.forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const mode = btn.dataset.playbackMode;
+        applyPlaybackModeUI(mode);
+        if (clientState.user) {
+          await syncUserState({ settings: { playback_mode: clientState.playbackMode } });
+        } else {
+          saveGuestStateSnapshot();
+        }
+      });
+    });
+
+    // Workspace Event bindings
+    ui.btnThemeToggle.addEventListener("click", async () => {
+      const nextTheme = clientState.theme === "dark" ? "light" : "dark";
+      applyTheme(nextTheme);
+      if (clientState.user) {
+        await syncUserState({ settings: { theme: nextTheme } });
+      } else {
+        saveGuestStateSnapshot();
+      }
     });
 
     ui.btnLayoutToggle.addEventListener("click", () => {
@@ -1821,9 +3154,13 @@
       const vk = token.dataset.verseKey;
       const wi = Number(token.dataset.wordIndex);
       if (!vk || !Number.isFinite(wi)) return;
-      ui.statusMessage.textContent = `Reciting ${vk} (word #${wi})…`;
+      const action = clientState.playbackMode === "word_rescue" ? "play_word" : "play_from_word";
+      ui.statusMessage.textContent =
+        action === "play_word"
+          ? `Word rescue ${vk} (word #${wi})…`
+          : `Reciting ${vk} (word #${wi})…`;
       apiPost("/api/action", {
-        action: "play_from_word",
+        action,
         verse_key: vk,
         word_index: wi,
       })
@@ -1845,7 +3182,14 @@
       if (rect.width <= 0 || rect.height <= 0) return;
       const x = Math.max(0, Math.min(1, (evt.clientX - rect.left) / rect.width));
       const y = Math.max(0, Math.min(1, (evt.clientY - rect.top) / rect.height));
-      apiPost("/api/calibrate_corner", { x, y }).then(applyState).catch(() => { });
+      apiPost("/api/calibrate_corner", { x, y })
+        .then((data) => {
+          applyState(data);
+          if (clientState.user && data && data.calibrated && !data.calibrating) {
+            setSyncChip("saved", "Saved");
+          }
+        })
+        .catch(() => { });
     });
 
     // Sliders
@@ -1866,7 +3210,14 @@
     });
     ui.yOffsetSlider.addEventListener("change", () => {
       clientState.draggingYOffset = false;
-      apiPost("/api/settings", { y_offset: Number(ui.yOffsetSlider.value) }).then(applyState).catch(() => { });
+      const nextY = Number(ui.yOffsetSlider.value);
+      apiPost("/api/settings", { y_offset: nextY })
+        .then((data) => {
+          applyState(data);
+          if (clientState.user) setSyncChip("saved", "Saved");
+          else saveGuestStateSnapshot();
+        })
+        .catch(() => { });
     });
     window.addEventListener("pointerup", () => {
       clientState.draggingDwell = false;
@@ -1893,7 +3244,13 @@
     ui.btnNextPage.addEventListener("click", () => stepPage(1));
     ui.btnSpreadToggle.addEventListener("click", () => {
       const current = Boolean(clientState.latestPayload && clientState.latestPayload.spread_mode);
-      apiPost("/api/settings", { spread_mode: !current }).then(applyState).catch(() => { });
+      apiPost("/api/settings", { spread_mode: !current })
+        .then((data) => {
+          applyState(data);
+          if (clientState.user) setSyncChip("saved", "Saved");
+          else saveGuestStateSnapshot();
+        })
+        .catch(() => { });
     });
     ui.btnGoPage.addEventListener("click", () => switchPage(ui.pageInput.value));
     ui.pageInput.addEventListener("focus", () => { clientState.editingPage = true; });
@@ -1910,19 +3267,32 @@
     ui.reciterSelect.addEventListener("change", () => {
       const reciterId = Number(ui.reciterSelect.value);
       ui.statusMessage.textContent = `Loading reciter ${reciterId}…`;
-      apiPost("/api/reciter", { reciter_id: reciterId }).then(applyState).catch(() => { });
+      apiPost("/api/reciter", { reciter_id: reciterId })
+        .then((data) => {
+          applyState(data);
+          if (clientState.user) setSyncChip("saved", "Saved");
+          else saveGuestStateSnapshot();
+        })
+        .catch(() => { });
     });
 
     // Translation toggle
     ui.translationBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
         const tid = Number(btn.dataset.translation);
-        apiPost("/api/settings", { translation_id: tid }).then(applyState).catch(() => { });
+        apiPost("/api/settings", { translation_id: tid })
+          .then((data) => {
+            applyState(data);
+            if (clientState.user) setSyncChip("saved", "Saved");
+            else saveGuestStateSnapshot();
+          })
+          .catch(() => { });
       });
     });
 
-    // Global keyboard shortcuts (ignoring inputs/selects)
+    // Global keyboard shortcuts (disabled when auth gate is open or typing in inputs)
     document.addEventListener("keydown", (evt) => {
+      if (!ui.authGate.classList.contains("is-hidden")) return;
       if (evt.ctrlKey || evt.metaKey || evt.altKey) return;
       const target = evt.target;
       if (
@@ -1950,7 +3320,13 @@
         evt.preventDefault();
         const currentTid = Number((clientState.latestPayload && clientState.latestPayload.translation_id) || 20);
         const nextTid = currentTid === 20 ? 85 : 20;
-        apiPost("/api/settings", { translation_id: nextTid }).then(applyState).catch(() => { });
+        apiPost("/api/settings", { translation_id: nextTid })
+          .then((data) => {
+            applyState(data);
+            if (clientState.user) setSyncChip("saved", "Saved");
+            else saveGuestStateSnapshot();
+          })
+          .catch(() => { });
       }
     });
 
@@ -1977,17 +3353,68 @@
       };
     }
 
-    if (window.lucide) {
-      window.lucide.createIcons();
+    async function bootstrapApp() {
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+
+      const forceLoginRoute = window.location.pathname === "/login";
+      const guestFlag = readStorage(STORAGE_KEYS.guestActive, "") === "true";
+
+      let authStatus = { authenticated: false, user: null };
+      try {
+        const meResp = await fetch("/api/auth/me", { credentials: "same-origin" });
+        if (meResp.ok) {
+          authStatus = await meResp.json();
+        }
+      } catch (_err) {
+        // Fallback to auth gate or guest
+      }
+
+      let initialState = null;
+      try {
+        const stateResp = await fetch("/api/state", { credentials: "same-origin" });
+        if (stateResp.ok) {
+          initialState = await stateResp.json();
+        }
+      } catch (_err) {
+        // SSE will hydrate
+      }
+
+      if (authStatus.authenticated && authStatus.user && !forceLoginRoute) {
+        enterWorkspace({
+          user: authStatus.user,
+          guest: false,
+          state: initialState,
+          showResume: true,
+        });
+      } else if (guestFlag && !forceLoginRoute) {
+        // Restore guest preferences if present
+        const guestSettings = readJsonStorage(STORAGE_KEYS.guestSettings, {});
+        if (guestSettings.translation_id != null || guestSettings.y_offset != null || guestSettings.spread_mode != null) {
+          try {
+            const patch = {};
+            if (guestSettings.translation_id != null) patch.translation_id = guestSettings.translation_id;
+            if (guestSettings.y_offset != null) patch.y_offset = guestSettings.y_offset;
+            if (guestSettings.spread_mode != null) patch.spread_mode = guestSettings.spread_mode;
+            if (Object.keys(patch).length > 0) {
+              initialState = await apiPost("/api/settings", patch);
+            }
+          } catch (_err) { }
+        }
+        enterWorkspace({
+          user: null,
+          guest: true,
+          state: initialState,
+          showResume: true,
+        });
+      } else {
+        if (initialState) applyState(initialState);
+        openAuthGate("signup");
+      }
     }
 
-    fetch("/api/state")
-      .then((r) => r.json())
-      .then((data) => {
-        applyState(data);
-        connectSSE();
-      })
-      .catch(() => connectSSE());
+    bootstrapApp();
   </script>
 </body>
 

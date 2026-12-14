@@ -580,19 +580,19 @@ class PageCalibrator:
             self.calibrating = True
             self.pending_corners = []
 
-    def reset_calibration(self) -> None:
-        """Clear the active homography matrix and remove calibration.json if present."""
+    def reset_calibration(self, persist: bool = True) -> None:
+        """Clear the active homography matrix and optionally remove calibration.json if present."""
         with self._lock:
             self.calibrating = False
             self.pending_corners = []
             self.src_corners_norm = []
             self.homography = None
             self.inv_homography = None
-        if self.calibration_path.is_file():
+        if persist and self.calibration_path.is_file():
             self.calibration_path.unlink()
 
-    def add_corner(self, cam_x_norm: float, cam_y_norm: float) -> bool:
-        """Record a clicked corner (0..1); computes and saves homography on the 4th click."""
+    def add_corner(self, cam_x_norm: float, cam_y_norm: float, persist: bool = True) -> bool:
+        """Record a clicked corner (0..1); computes and optionally saves homography on the 4th click."""
         with self._lock:
             if not self.calibrating:
                 return False
@@ -612,11 +612,16 @@ class PageCalibrator:
             self.pending_corners = []
             self.calibrating = False
 
-        self.save()
+        if persist:
+            self.save()
         return True
 
-    def set_corners(self, corners_norm: list[list[float]] | np.ndarray) -> None:
-        """Apply 4 normalized corners (TL, TR, BR, BL) directly and persist homography."""
+    def set_corners(
+        self,
+        corners_norm: list[list[float]] | np.ndarray,
+        persist: bool = True,
+    ) -> None:
+        """Apply 4 normalized corners (TL, TR, BR, BL) directly and optionally persist homography."""
         pts = [[float(c[0]), float(c[1])] for c in corners_norm][:4]
         if len(pts) != 4:
             raise VisionTrackerError("Expected exactly 4 corners for homography calibration.")
@@ -631,7 +636,8 @@ class PageCalibrator:
             self.inv_homography = inv
             self.pending_corners = []
             self.calibrating = False
-        self.save()
+        if persist:
+            self.save()
 
     def camera_to_page(self, cam_x: float, cam_y: float) -> tuple[float, float]:
         """Map normalized camera (x, y) to normalized Mushaf page (0..1, 0..1) coords."""

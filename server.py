@@ -15,7 +15,7 @@ from typing import Any
 
 import cv2
 import numpy as np
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -23,6 +23,13 @@ from pydantic import AliasChoices, BaseModel, Field
 
 from audio_player import AudioPlayer
 from qf_client import QuranFoundationClient, QuranFoundationError
+from user_store import (
+    DEFAULT_Y_OFFSET as USER_DEFAULT_Y_OFFSET,
+    UserStore,
+    UserStoreError,
+    normalize_spread_mode,
+    spread_mode_to_bool,
+)
 from vision_tracker import PageLayout, VisionTracker
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -32,6 +39,9 @@ PAGE_CACHE_DIR = CACHE_DIR / "pages"
 LAYOUTS_DIR = BASE_DIR / "page_layouts"
 CALIBRATION_PATH = BASE_DIR / "calibration.json"
 MODEL_PATH = CACHE_DIR / "hand_landmarker.task"
+DB_PATH = BASE_DIR / "iqralens.db"
+SESSION_COOKIE_NAME = "iqralens_session"
+SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60
 
 DEFAULT_RECITER_ID = 7
 DEFAULT_TRANSLATION_ID = 20
@@ -324,8 +334,12 @@ class IqraLensEngine:
         page_number: int = DEFAULT_PAGE_NUMBER,
         reciter_id: int = DEFAULT_RECITER_ID,
         translation_id: int = DEFAULT_TRANSLATION_ID,
+        user_store: UserStore | None = None,
     ) -> None:
         self.camera_index = int(camera_index)
+        self.user_store = user_store
+        self.active_user_id: str | None = None
+        self._user_lock = threading.RLock()
         self.state = SharedDashboardState()
         self.state.page_number = int(page_number)
         self.state.reciter_id = int(reciter_id)
@@ -849,7 +863,128 @@ class IqraLensEngine:
 
         with self.state.lock:
             self.state.status_message = f"Reciter switched to ID {reciter_id}"
+        self._sync_active_user(settings={"reciter_id": reciter_id})
         return self.get_state_snapshot(include_verses=False)
+
+    def _sync_active_user(
+        self,
+        progress: dict[str, Any] | None = None,
+        calibration: dict[str, Any] | None = None,
+        settings: dict[str, Any] | None = None,
+    ) -> None:
+        """Persist engine-driven updates to the active signed-in user without touching calibration.json."""
+        with self._user_lock:
+            uid = self.active_user_id
+        if not uid or self.user_store is None:
+            return
+        try:
+            self.user_store.update_user_state(
+                uid,
+                progress=progress,
+                calibration=calibration,
+                settings=settings,
+            )
+        except Exception:
+            pass
+
+    def apply_user_profile(
+        self,
+        profile: dict[str, Any],
+        load_saved_page: bool = True,
+    ) -> dict[str, Any]:
+        """Load a signed-in user's saved calibration, settings, and progress into the engine."""
+        with self._user_lock:
+            self.active_user_id = str(profile["user_id"])
+
+        cal = profile.get("calibration") or {}
+        corners = cal.get("corners") or []
+        y_offset = float(cal.get("y_offset", USER_DEFAULT_Y_OFFSET))
+        spread_bool = spread_mode_to_bool(cal.get("spread_mode", "two_page_spread"))
+
+        if isinstance(corners, list) and len(corners) == 4:
+            self.tracker.calibrator.set_corners(corners, persist=False)
+        else:
+            # Fall back to root calibration.json without modifying it
+            self.tracker.calibrator.reset_calibration(persist=False)
+            self.tracker.calibrator.load()
+
+        updated_y = self.tracker.set_y_offset(y_offset, persist=False)
+        prev_spread = bool(self.tracker.calibrator.spread_mode)
+        updated_spread = self.tracker.set_spread_mode(spread_bool, persist=False)
+
+        settings = profile.get("settings") or {}
+        supported_tids = {t["id"] for t in TRANSLATIONS}
+        raw_tid = int(settings.get("translation_id", DEFAULT_TRANSLATION_ID))
+        tid = raw_tid if raw_tid in supported_tids else DEFAULT_TRANSLATION_ID
+        reciter_id = max(1, int(settings.get("reciter_id", DEFAULT_RECITER_ID)))
+
+        with self.state.lock:
+            self.state.y_offset = float(updated_y)
+            self.state.spread_mode = bool(updated_spread)
+            self.state.calibrated = bool(self.tracker.calibrator.is_calibrated)
+            self.state.calibrating = False
+            self.state.pending_corners = 0
+            self.state.translation_id = tid
+            if self.state.reciter_id != reciter_id:
+                self.state.loaded_chapter = None
+            self.state.reciter_id = reciter_id
+            current_page = self.state.page_number
+
+        progress = profile.get("progress") or {}
+        target_page = max(1, min(604, int(progress.get("last_page") or 1)))
+        need_page_load = (load_saved_page and target_page != current_page) or (
+            updated_spread != prev_spread
+        )
+        page_to_load = target_page if load_saved_page else current_page
+
+        if need_page_load:
+            self.load_page(page_to_load, preload_audio=False)
+            threading.Thread(
+                target=self._safe_preload_page_audio,
+                args=(page_to_load, reciter_id),
+                daemon=True,
+                name="iqralens-user-audio-loader",
+            ).start()
+
+        last_surah = progress.get("last_surah")
+        last_ayah = progress.get("last_ayah")
+        if load_saved_page and last_surah and last_ayah:
+            candidate_vk = f"{int(last_surah)}:{int(last_ayah)}"
+            with self.state.lock:
+                if any(v.get("verse_key") == candidate_vk for v in self.state.page_verses):
+                    self.state.last_verse_key = candidate_vk
+
+        with self.state.lock:
+            self.state.status_message = f"Welcome back, {profile.get('first_name', 'Reader')}"
+        return self.get_state_snapshot(include_verses=True)
+
+    def clear_user_session(self) -> dict[str, Any]:
+        """Detach active user and restore default calibration.json fallback for guest mode."""
+        with self._user_lock:
+            self.active_user_id = None
+
+        self.tracker.calibrator.reset_calibration(persist=False)
+        loaded = self.tracker.calibrator.load()
+        if not loaded:
+            self.tracker.set_y_offset(0.06, persist=False)
+            self.tracker.set_spread_mode(True, persist=False)
+        else:
+            self.tracker.set_y_offset(self.tracker.calibrator.y_offset, persist=False)
+            self.tracker.set_spread_mode(self.tracker.calibrator.spread_mode, persist=False)
+
+        with self.state.lock:
+            prev_spread = self.state.spread_mode
+            self.state.y_offset = float(self.tracker.y_offset)
+            self.state.spread_mode = bool(self.tracker.calibrator.spread_mode)
+            self.state.calibrated = bool(self.tracker.calibrator.is_calibrated)
+            self.state.calibrating = False
+            self.state.pending_corners = 0
+            current_page = self.state.page_number
+            self.state.status_message = "Signed out — Guest mode active"
+
+        if self.state.spread_mode != prev_spread:
+            return self.load_page(current_page, preload_audio=False)
+        return self.get_state_snapshot(include_verses=True)
 
     def update_settings(
         self,
@@ -860,6 +995,11 @@ class IqraLensEngine:
         auto_page_detect: bool | None = None,
     ) -> dict[str, Any]:
         """Apply tracker and display settings in real time."""
+        with self._user_lock:
+            persist_disk = self.active_user_id is None
+        user_cal_patch: dict[str, Any] = {}
+        user_settings_patch: dict[str, Any] = {}
+
         spread_changed = False
         if dwell_threshold is not None:
             clamped_dwell = round(max(0.05, min(3.0, float(dwell_threshold))), 2)
@@ -868,9 +1008,10 @@ class IqraLensEngine:
                 self.state.dwell_threshold = clamped_dwell
 
         if y_offset is not None:
-            updated_y = self.tracker.set_y_offset(float(y_offset), persist=True)
+            updated_y = self.tracker.set_y_offset(float(y_offset), persist=persist_disk)
             with self.state.lock:
                 self.state.y_offset = float(updated_y)
+            user_cal_patch["y_offset"] = float(updated_y)
 
         if auto_page_detect is not None:
             updated_apd = self.tracker.set_auto_page_detect(bool(auto_page_detect))
@@ -888,17 +1029,29 @@ class IqraLensEngine:
                 raise ValueError(f"Unsupported translation_id '{tid}'.")
             with self.state.lock:
                 self.state.translation_id = tid
+            user_settings_patch["translation_id"] = tid
 
         if spread_mode is not None:
             desired = bool(spread_mode)
             prev = bool(self.tracker.calibrator.spread_mode)
-            updated_spread = self.tracker.set_spread_mode(desired, persist=True)
+            updated_spread = self.tracker.set_spread_mode(desired, persist=persist_disk)
             with self.state.lock:
                 self.state.spread_mode = updated_spread
                 current_page = self.state.right_page or self.state.page_number
+            user_cal_patch["spread_mode"] = normalize_spread_mode(updated_spread)
             if desired != prev:
                 spread_changed = True
+                self._sync_active_user(
+                    calibration=user_cal_patch or None,
+                    settings=user_settings_patch or None,
+                )
                 return self.load_page(current_page, preload_audio=True)
+
+        if user_cal_patch or user_settings_patch:
+            self._sync_active_user(
+                calibration=user_cal_patch or None,
+                settings=user_settings_patch or None,
+            )
 
         return self.get_state_snapshot(include_verses=spread_changed)
 
@@ -962,9 +1115,13 @@ class IqraLensEngine:
                 self.state.status_message = "Playback stopped"
 
         elif act == "recalibrate":
+            with self._user_lock:
+                persist_disk = self.active_user_id is None
             if self.tracker.calibrator.calibrating:
-                self.tracker.calibrator.reset_calibration()
+                self.tracker.calibrator.reset_calibration(persist=persist_disk)
                 msg = "Calibration reset"
+                if not persist_disk:
+                    self._sync_active_user(calibration={"corners": []})
             else:
                 self.tracker.mapper.cancel()
                 self.tracker.calibrator.start_calibration()
@@ -997,7 +1154,11 @@ class IqraLensEngine:
             return self.load_page(target_page, preload_audio=True)
 
         elif act == "reset_calibration":
-            self.tracker.calibrator.reset_calibration()
+            with self._user_lock:
+                persist_disk = self.active_user_id is None
+            self.tracker.calibrator.reset_calibration(persist=persist_disk)
+            if not persist_disk:
+                self._sync_active_user(calibration={"corners": []})
             with self.state.lock:
                 self.state.calibrated = False
                 self.state.calibrating = False
@@ -1015,7 +1176,19 @@ class IqraLensEngine:
             self.tracker.calibrator.start_calibration()
         x_clamped = max(0.0, min(1.0, float(x_norm)))
         y_clamped = max(0.0, min(1.0, float(y_norm)))
-        completed = self.tracker.calibrator.add_corner(x_clamped, y_clamped)
+        with self._user_lock:
+            persist_disk = self.active_user_id is None
+        completed = self.tracker.calibrator.add_corner(
+            x_clamped, y_clamped, persist=persist_disk
+        )
+        if completed and not persist_disk:
+            self._sync_active_user(
+                calibration={
+                    "corners": list(self.tracker.calibrator.src_corners_norm),
+                    "y_offset": float(self.tracker.calibrator.y_offset),
+                    "spread_mode": normalize_spread_mode(self.tracker.calibrator.spread_mode),
+                }
+            )
         with self.state.lock:
             self.state.calibrated = self.tracker.calibrator.is_calibrated
             self.state.calibrating = self.tracker.calibrator.calibrating
@@ -1154,7 +1327,58 @@ class CornerRequest(BaseModel):
     y: float = Field(..., ge=0.0, le=1.0)
 
 
-engine = IqraLensEngine()
+class SignupRequest(BaseModel):
+    first_name: str
+    last_name: str
+    email: str
+    password: str
+    accept_terms: bool = False
+    theme: str | None = None
+
+
+class SigninRequest(BaseModel):
+    email: str
+    password: str
+
+
+class UserStatePatchRequest(BaseModel):
+    progress: dict[str, Any] | None = None
+    calibration: dict[str, Any] | None = None
+    settings: dict[str, Any] | None = None
+
+
+user_store = UserStore(db_path=DB_PATH)
+engine = IqraLensEngine(user_store=user_store)
+
+
+def _extract_session_token(request: Request) -> str | None:
+    cookie_token = request.cookies.get(SESSION_COOKIE_NAME)
+    if cookie_token:
+        return cookie_token
+    auth_header = request.headers.get("Authorization", "")
+    if auth_header.lower().startswith("bearer "):
+        return auth_header[7:].strip()
+    header_token = request.headers.get("X-Session-Token")
+    return header_token.strip() if header_token else None
+
+
+def _require_authenticated_user(request: Request) -> dict[str, Any]:
+    token = _extract_session_token(request)
+    profile = user_store.get_user_by_session(token)
+    if profile is None:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    return profile
+
+
+def _set_session_cookie(response: Response, token: str) -> None:
+    response.set_cookie(
+        key=SESSION_COOKIE_NAME,
+        value=token,
+        max_age=SESSION_MAX_AGE_SECONDS,
+        httponly=True,
+        samesite="lax",
+        path="/",
+    )
 
 
 @asynccontextmanager
@@ -1188,6 +1412,181 @@ async def index() -> FileResponse:
     if not index_path.is_file():
         raise HTTPException(status_code=404, detail="static/index.html not found")
     return FileResponse(index_path)
+
+
+@app.get("/login")
+async def login_page() -> FileResponse:
+    """Serve the IqraLens first-time landing and auth gate."""
+    index_path = STATIC_DIR / "index.html"
+    if not index_path.is_file():
+        raise HTTPException(status_code=404, detail="static/index.html not found")
+    return FileResponse(index_path)
+
+
+@app.post("/api/auth/signup")
+async def auth_signup(req: SignupRequest, response: Response) -> dict[str, Any]:
+    """Create a new user account, start a session, and initialize per-user state."""
+    try:
+        profile = await asyncio.to_thread(
+            user_store.create_user,
+            first_name=req.first_name,
+            last_name=req.last_name,
+            email=req.email,
+            password=req.password,
+            accept_terms=req.accept_terms,
+            initial_theme=req.theme or "dark",
+        )
+    except UserStoreError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    token = await asyncio.to_thread(user_store.create_session, profile["user_id"])
+    _set_session_cookie(response, token)
+    snapshot = await asyncio.to_thread(engine.apply_user_profile, profile, False)
+    return {
+        "authenticated": True,
+        "token": token,
+        "user": profile,
+        "state": snapshot,
+    }
+
+
+@app.post("/api/auth/signin")
+async def auth_signin(req: SigninRequest, response: Response) -> dict[str, Any]:
+    """Sign in an existing user, restore their calibration & settings, and return progress."""
+    profile = await asyncio.to_thread(
+        user_store.authenticate_user,
+        req.email,
+        req.password,
+    )
+    if profile is None:
+        raise HTTPException(status_code=401, detail="Invalid email or password.")
+
+    token = await asyncio.to_thread(user_store.create_session, profile["user_id"])
+    _set_session_cookie(response, token)
+    snapshot = await asyncio.to_thread(engine.apply_user_profile, profile, True)
+    return {
+        "authenticated": True,
+        "token": token,
+        "user": profile,
+        "state": snapshot,
+    }
+
+
+@app.post("/api/auth/logout")
+async def auth_logout(request: Request, response: Response) -> dict[str, Any]:
+    """Invalidate the current session and restore the calibration.json guest fallback."""
+    token = _extract_session_token(request)
+    await asyncio.to_thread(user_store.delete_session, token)
+    response.delete_cookie(key=SESSION_COOKIE_NAME, path="/")
+    snapshot = await asyncio.to_thread(engine.clear_user_session)
+    return {"authenticated": False, "ok": True, "state": snapshot}
+
+
+@app.get("/api/auth/me")
+async def auth_me(request: Request) -> dict[str, Any]:
+    """Return the active signed-in user profile, or {authenticated: false} for guests."""
+    token = _extract_session_token(request)
+    profile = await asyncio.to_thread(user_store.get_user_by_session, token)
+    if profile is None:
+        return {"authenticated": False, "user": None}
+
+    with engine._user_lock:
+        needs_apply = engine.active_user_id != profile["user_id"]
+    if needs_apply:
+        await asyncio.to_thread(engine.apply_user_profile, profile, True)
+
+    return {"authenticated": True, "user": profile}
+
+
+async def _apply_user_state_patch(
+    profile: dict[str, Any],
+    progress: dict[str, Any] | None = None,
+    calibration: dict[str, Any] | None = None,
+    settings: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    try:
+        updated = await asyncio.to_thread(
+            user_store.update_user_state,
+            profile["user_id"],
+            progress=progress,
+            calibration=calibration,
+            settings=settings,
+        )
+    except UserStoreError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    if calibration or settings:
+        with engine._user_lock:
+            is_active = engine.active_user_id == updated["user_id"]
+        if is_active:
+            if calibration:
+                if "corners" in calibration or "src_points" in calibration or "src_corners_norm" in calibration:
+                    corners = updated["calibration"].get("corners") or []
+                    if len(corners) == 4:
+                        await asyncio.to_thread(
+                            engine.tracker.calibrator.set_corners, corners, False
+                        )
+                if "y_offset" in calibration and calibration["y_offset"] is not None:
+                    val = await asyncio.to_thread(
+                        engine.tracker.set_y_offset,
+                        float(updated["calibration"]["y_offset"]),
+                        False,
+                    )
+                    with engine.state.lock:
+                        engine.state.y_offset = float(val)
+                if "spread_mode" in calibration and calibration["spread_mode"] is not None:
+                    desired_spread = spread_mode_to_bool(updated["calibration"]["spread_mode"])
+                    val_s = await asyncio.to_thread(
+                        engine.tracker.set_spread_mode,
+                        desired_spread,
+                        False,
+                    )
+                    with engine.state.lock:
+                        engine.state.spread_mode = bool(val_s)
+            if settings:
+                if "translation_id" in settings and settings["translation_id"] is not None:
+                    tid = int(updated["settings"]["translation_id"])
+                    if tid in {t["id"] for t in TRANSLATIONS}:
+                        with engine.state.lock:
+                            engine.state.translation_id = tid
+                if "reciter_id" in settings and settings["reciter_id"] is not None:
+                    rid = int(updated["settings"]["reciter_id"])
+                    with engine.state.lock:
+                        if engine.state.reciter_id != rid:
+                            engine.state.reciter_id = rid
+                            engine.state.loaded_chapter = None
+
+    return {"ok": True, "user": updated}
+
+
+@app.patch("/api/user/state")
+async def patch_user_state(req: UserStatePatchRequest, request: Request) -> dict[str, Any]:
+    """Auto-sync user reading progress, calibration coordinates, and settings."""
+    profile = await asyncio.to_thread(_require_authenticated_user, request)
+    return await _apply_user_state_patch(
+        profile,
+        progress=req.progress,
+        calibration=req.calibration,
+        settings=req.settings,
+    )
+
+
+@app.patch("/api/user/progress")
+async def patch_user_progress(payload: dict[str, Any], request: Request) -> dict[str, Any]:
+    profile = await asyncio.to_thread(_require_authenticated_user, request)
+    return await _apply_user_state_patch(profile, progress=payload)
+
+
+@app.patch("/api/user/calibration")
+async def patch_user_calibration(payload: dict[str, Any], request: Request) -> dict[str, Any]:
+    profile = await asyncio.to_thread(_require_authenticated_user, request)
+    return await _apply_user_state_patch(profile, calibration=payload)
+
+
+@app.patch("/api/user/settings")
+async def patch_user_settings(payload: dict[str, Any], request: Request) -> dict[str, Any]:
+    profile = await asyncio.to_thread(_require_authenticated_user, request)
+    return await _apply_user_state_patch(profile, settings=payload)
 
 
 @app.get("/video_feed")
