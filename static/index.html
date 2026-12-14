@@ -253,6 +253,11 @@
         .dashboard-grid.is-vision-collapsed {
           grid-template-columns: 1fr;
         }
+
+        .dashboard-grid,
+        .dashboard-grid.is-vision-collapsed {
+          grid-template-columns: 1fr;
+        }
       }
 
       .sidebar-toggle-btn {
@@ -492,6 +497,7 @@
         border: 1px solid var(--border-strong);
         min-height: 220px;
         display: flex;
+        flex-direction: column;
         align-items: center;
         justify-content: center;
       }
@@ -512,11 +518,64 @@
         cursor: crosshair;
       }
 
+      .video-stage-hud {
+        display: contents;
+      }
+
+      .video-stage-title {
+        display: none;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.88rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #DCE5DF;
+      }
+
+      .video-stage-actions {
+        position: absolute;
+        bottom: 8px;
+        right: 8px;
+        z-index: 4;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .video-action-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(250, 247, 240, 0.24);
+        background: rgba(11, 25, 20, 0.86);
+        color: #FAF7F0;
+        font-family: inherit;
+        font-size: 0.74rem;
+        font-weight: 600;
+        cursor: pointer;
+        backdrop-filter: blur(6px);
+        transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      }
+
+      .video-action-pill:hover {
+        background: rgba(24, 52, 42, 0.96);
+        border-color: var(--accent-gold);
+        color: var(--gold-light);
+      }
+
+      .video-recalibrate-btn {
+        display: none;
+      }
+
       .calibration-banner {
         position: absolute;
         top: 10px;
         left: 10px;
         right: 10px;
+        z-index: 3;
         padding: 8px 12px;
         border-radius: 8px;
         background: rgba(11, 30, 23, 0.9);
@@ -533,6 +592,76 @@
 
       .calibration-banner.visible {
         display: flex;
+      }
+
+      .video-stage.is-fullscreen {
+        position: fixed;
+        inset: 0;
+        z-index: 950;
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+        border: none;
+        padding: 12px 18px 18px;
+        background: #07110d;
+        gap: 12px;
+        justify-content: flex-start;
+      }
+
+      .video-stage.is-fullscreen .video-stage-hud {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        width: 100%;
+        flex-shrink: 0;
+        flex-wrap: wrap;
+      }
+
+      .video-stage.is-fullscreen .video-stage-title {
+        display: inline-flex;
+      }
+
+      .video-stage.is-fullscreen.calibrating .video-stage-title {
+        display: none;
+      }
+
+      .video-stage.is-fullscreen .calibration-banner {
+        position: static;
+        flex: 1;
+        min-width: 240px;
+      }
+
+      .video-stage.is-fullscreen .video-stage-actions {
+        position: static;
+        margin-left: auto;
+      }
+
+      .video-stage.is-fullscreen .video-recalibrate-btn {
+        display: inline-flex;
+      }
+
+      .video-stage.is-fullscreen .video-action-pill {
+        background: rgba(24, 45, 38, 0.92);
+        border-color: rgba(216, 174, 99, 0.35);
+        color: #FAF7F0;
+        padding: 7px 13px;
+        font-size: 0.78rem;
+      }
+
+      .video-stage.is-fullscreen .video-action-pill:hover {
+        background: rgba(36, 67, 57, 0.98);
+        border-color: var(--accent-gold);
+        color: #E8C984;
+      }
+
+      .video-stage.is-fullscreen img {
+        width: min(calc(100vw - 36px), calc((100vh - 88px) * var(--video-aspect, 1.3333)));
+        height: auto;
+        margin: auto 0;
+        border-radius: var(--radius-md);
+        border: 1px solid rgba(216, 174, 99, 0.28);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
       }
 
       /* Telemetry Strip */
@@ -1998,241 +2127,252 @@
       </div>
     </header>
 
-    <main class="dashboard-grid">
-      <!-- Left Column: Live Vision & Controls -->
-      <section class="panel">
-        <main class="dashboard-grid" id="dashboardGrid">
-          <!-- Left Column: Collapsible Live Vision & Controls Sidebar -->
-          <section class="panel vision-sidebar" id="visionSidebar">
-            <button class="vision-collapsed-rail" id="btnExpandVision" type="button" aria-expanded="false"
-              aria-controls="visionSidebarBody" title="Expand Live Vision Feed ([)">
-              <span class="vision-rail-icon">
-                <i data-lucide="panel-left-open" style="width: 16px; height: 16px;"></i>
-              </span>
-              <span class="vision-rail-status" aria-hidden="true">
-                <i data-lucide="camera" style="width: 15px; height: 15px;"></i>
-                <span class="vision-rail-dot" id="visionRailDot"></span>
-              </span>
-              <span class="vision-rail-label">Live Vision Feed</span>
-            </button>
+    <main class="dashboard-grid" id="dashboardGrid">
+      <!-- Left Column: Collapsible Live Vision & Controls Sidebar -->
+      <section class="panel vision-sidebar" id="visionSidebar">
+        <button class="vision-collapsed-rail" id="btnExpandVision" type="button" aria-expanded="false"
+          aria-controls="visionSidebarBody" title="Expand Live Vision Feed ([)">
+          <span class="vision-rail-icon">
+            <i data-lucide="panel-left-open" style="width: 16px; height: 16px;"></i>
+          </span>
+          <span class="vision-rail-status" aria-hidden="true">
+            <i data-lucide="camera" style="width: 15px; height: 15px;"></i>
+            <span class="vision-rail-dot" id="visionRailDot"></span>
+          </span>
+          <span class="vision-rail-label">Live Vision Feed</span>
+        </button>
 
-            <div class="panel-header">
-              <div class="panel-title">
-                <i data-lucide="camera" style="width: 16px; height: 16px;"></i>
+        <div class="panel-header">
+          <div class="panel-title">
+            <i data-lucide="camera" style="width: 16px; height: 16px;"></i>
+            <span>Live Vision Feed</span>
+          </div>
+          <div class="header-badges">
+            <span class="detect-badge detect-LOCKED" id="pageDetectBadge" title="Page Auto-Detector State">Locked</span>
+            <span class="status-badge status-IDLE" id="playbackBadge">IDLE</span>
+            <button class="sidebar-toggle-btn" id="btnCollapseVision" type="button" aria-expanded="true"
+              aria-controls="visionSidebarBody" title="Collapse Live Vision Feed ([)">
+              <i data-lucide="panel-left-close" style="width: 15px; height: 15px;"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="panel-body" id="visionSidebarBody">
+          <div class="video-stage" id="videoStage">
+            <div class="video-stage-hud">
+              <div class="video-stage-title">
+                <i data-lucide="camera" style="width: 15px; height: 15px; color: var(--accent-gold);"></i>
                 <span>Live Vision Feed</span>
               </div>
-              <div class="header-badges">
-                <span class="detect-badge detect-LOCKED" id="pageDetectBadge"
-                  title="Page Auto-Detector State">Locked</span>
-                <span class="status-badge status-IDLE" id="playbackBadge">IDLE</span>
-                <button class="sidebar-toggle-btn" id="btnCollapseVision" type="button" aria-expanded="true"
-                  aria-controls="visionSidebarBody" title="Collapse Live Vision Feed ([)">
-                  <i data-lucide="panel-left-close" style="width: 15px; height: 15px;"></i>
+              <div class="calibration-banner" id="calibrationBanner">
+                <span id="calibrationPrompt">Click 4 corners: Top-Left, Top-Right, Bottom-Right, Bottom-Left</span>
+                <span id="calibrationCount">0/4</span>
+              </div>
+              <div class="video-stage-actions">
+                <button class="video-action-pill video-recalibrate-btn" id="btnModalRecalibrate" type="button"
+                  title="Start 4-corner calibration">
+                  <i data-lucide="crosshair" style="width: 14px; height: 14px;"></i>
+                  <span>Recalibrate</span>
+                </button>
+                <button class="video-action-pill" id="btnToggleVideoExpand" type="button" aria-expanded="false"
+                  title="Make live feed full screen to calibrate">
+                  <i data-lucide="maximize-2" style="width: 14px; height: 14px;"></i>
+                  <span>Full Screen</span>
                 </button>
               </div>
             </div>
+            <img id="videoFeed" src="/video_feed" alt="Live annotated Mushaf camera feed" />
+          </div>
 
-            <div class="panel-body">
-              <div class="panel-body" id="visionSidebarBody">
-                <div class="video-stage" id="videoStage">
-                  <img id="videoFeed" src="/video_feed" alt="Live annotated Mushaf camera feed" />
-                  <div class="calibration-banner" id="calibrationBanner">
-                    <span id="calibrationPrompt">Click 4 corners: Top-Left, Top-Right, Bottom-Right, Bottom-Left</span>
-                    <span id="calibrationCount">0/4</span>
+          <div class="telemetry-grid">
+            <div class="telemetry-card">
+              <div class="telemetry-label">Active Verse</div>
+              <div class="telemetry-value" id="telVerse">—</div>
+            </div>
+            <div class="telemetry-card">
+              <div class="telemetry-label">Word Index</div>
+              <div class="telemetry-value" id="telWord">—</div>
+            </div>
+            <div class="telemetry-card">
+              <div class="telemetry-label">Hand / Dwell</div>
+              <div class="telemetry-value" id="telHand">No hand</div>
+            </div>
+          </div>
+
+          <div class="action-grid">
+            <button class="btn btn-primary" id="btnReplay" type="button" title="Replay or stop current ayah (Space)">
+              <i data-lucide="rotate-ccw" style="width: 16px; height: 16px;"></i>
+              <span>Replay Ayah</span>
+              <kbd class="kbd-hint">Space</kbd>
+            </button>
+            <button class="btn btn-danger" id="btnStop" type="button">
+              <i data-lucide="square" style="width: 16px; height: 16px;"></i>
+              <span>Stop Audio</span>
+            </button>
+            <button class="btn btn-full" id="btnAutoPageDetect" type="button" aria-pressed="true">
+              <i data-lucide="eye" style="width: 16px; height: 16px;"></i>
+              <span>Auto-Detect Page</span>
+            </button>
+          </div>
+
+          <details class="setup-accordion" id="setupAccordion">
+            <summary class="setup-summary">
+              <span class="setup-summary-left">
+                <i data-lucide="sliders-horizontal" style="width: 15px; height: 15px;"></i>
+                <span>Vision &amp; Calibration Setup</span>
+              </span>
+              <span class="setup-summary-right">
+                <span class="setup-state-chip" id="setupCalChip">Ready</span>
+                <i data-lucide="chevron-down" class="setup-chevron" style="width: 15px; height: 15px;"></i>
+              </span>
+            </summary>
+            <div class="setup-body">
+              <button class="btn" id="btnRecalibrate" type="button">
+                <i data-lucide="crosshair" style="width: 16px; height: 16px;"></i>
+                <span>Recalibrate Corners</span>
+              </button>
+
+              <div class="sliders-box">
+                <div class="slider-row">
+                  <div class="slider-header">
+                    <label for="dwellSlider">Dwell / Freeze Speed (s)</label>
+                    <span class="slider-readout" id="dwellValue">0.50 s</span>
                   </div>
+                  <input id="dwellSlider" type="range" min="0.10" max="2.00" step="0.05" value="0.50" />
                 </div>
 
-                <div class="telemetry-grid">
-                  <div class="telemetry-card">
-                    <div class="telemetry-label">Active Verse</div>
-                    <div class="telemetry-value" id="telVerse">—</div>
+                <div class="slider-row">
+                  <div class="slider-header">
+                    <label for="yOffsetSlider">Vertical Y-Offset</label>
+                    <span class="slider-readout" id="yOffsetValue">0.060</span>
                   </div>
-                  <div class="telemetry-card">
-                    <div class="telemetry-label">Word Index</div>
-                    <div class="telemetry-value" id="telWord">—</div>
-                  </div>
-                  <div class="telemetry-card">
-                    <div class="telemetry-label">Hand / Dwell</div>
-                    <div class="telemetry-value" id="telHand">No hand</div>
-                  </div>
-                </div>
-
-                <div class="action-grid">
-                  <button class="btn btn-primary" id="btnReplay" type="button"
-                    title="Replay or stop current ayah (Space)">
-                    <i data-lucide="rotate-ccw" style="width: 16px; height: 16px;"></i>
-                    <span>Replay Ayah</span>
-                    <kbd class="kbd-hint">Space</kbd>
-                  </button>
-                  <button class="btn btn-danger" id="btnStop" type="button">
-                    <i data-lucide="square" style="width: 16px; height: 16px;"></i>
-                    <span>Stop Audio</span>
-                  </button>
-                  <button class="btn btn-full" id="btnAutoPageDetect" type="button" aria-pressed="true">
-                    <i data-lucide="eye" style="width: 16px; height: 16px;"></i>
-                    <span>Auto-Detect Page</span>
-                  </button>
-                </div>
-
-                <details class="setup-accordion" id="setupAccordion">
-                  <summary class="setup-summary">
-                    <span class="setup-summary-left">
-                      <i data-lucide="sliders-horizontal" style="width: 15px; height: 15px;"></i>
-                      <span>Vision &amp; Calibration Setup</span>
-                    </span>
-                    <span class="setup-summary-right">
-                      <span class="setup-state-chip" id="setupCalChip">Ready</span>
-                      <i data-lucide="chevron-down" class="setup-chevron" style="width: 15px; height: 15px;"></i>
-                    </span>
-                  </summary>
-                  <div class="setup-body">
-                    <button class="btn" id="btnRecalibrate" type="button">
-                      <i data-lucide="crosshair" style="width: 16px; height: 16px;"></i>
-                      <span>Recalibrate Corners</span>
-                    </button>
-
-                    <div class="sliders-box">
-                      <div class="slider-row">
-                        <div class="slider-header">
-                          <label for="dwellSlider">Dwell / Freeze Speed (s)</label>
-                          <span class="slider-readout" id="dwellValue">0.50 s</span>
-                        </div>
-                        <input id="dwellSlider" type="range" min="0.10" max="2.00" step="0.05" value="0.50" />
-                      </div>
-
-                      <div class="slider-row">
-                        <div class="slider-header">
-                          <label for="yOffsetSlider">Vertical Y-Offset</label>
-                          <span class="slider-readout" id="yOffsetValue">0.060</span>
-                        </div>
-                        <input id="yOffsetSlider" type="range" min="0.000" max="0.250" step="0.005" value="0.060" />
-                      </div>
-                    </div>
-                  </div>
-                </details>
-
-                <div class="toast-bar">
-                  <span>Status</span>
-                  <span class="toast-msg" id="statusMessage">Ready</span>
-                </div>
-              </div>
-          </section>
-
-          <!-- Right Column: Live Mushaf Reader & Translation -->
-          <section class="panel">
-            <div class="reader-toolbar">
-              <div class="control-group">
-                <span class="control-label">Page</span>
-                <button class="btn btn-nav-page" id="btnPrevPage" type="button"
-                  title="Previous Page / Spread (ArrowRight)">
-                  <span>Prev</span>
-                  <kbd class="kbd-hint">→</kbd>
-                </button>
-                <input id="pageInput" class="input-control input-page" type="number" min="1" max="604" value="1" />
-                <button class="btn btn-icon" id="btnGoPage" type="button" title="Go to Page">Go</button>
-                <button class="btn btn-nav-page" id="btnNextPage" type="button" title="Next Page / Spread (ArrowLeft)">
-                  <kbd class="kbd-hint">←</kbd>
-                  <span>Next</span>
-                </button>
-                <span class="spread-badge" id="spreadLabel">Spread: Pages 1 – 2</span>
-              </div>
-
-              <div class="control-group">
-                <button class="btn btn-compact btn-spread active" id="btnSpreadToggle" type="button" aria-pressed="true"
-                  title="Toggle Two-Page Spread Calibration">
-                  <i data-lucide="book-open" style="width: 14px; height: 14px;"></i>
-                  <span>Two-Page Spread</span>
-                </button>
-                <button class="btn btn-compact btn-layout-toggle active" id="btnLayoutToggle" type="button"
-                  aria-pressed="true" title="Switch between side-by-side Book Spread and Stacked pages">
-                  <i data-lucide="columns-2" style="width: 14px; height: 14px;"></i>
-                  <span id="layoutToggleLabel">Book Spread</span>
-                </button>
-              </div>
-
-              <div class="control-group">
-                <label class="control-label" for="reciterSelect">Reciter</label>
-                <select id="reciterSelect" class="select-control"></select>
-              </div>
-
-              <div class="control-group">
-                <span class="control-label">Tap Mode</span>
-                <div class="segmented" role="group" aria-label="Word Tap Playback Mode">
-                  <button class="seg-btn active" data-playback-mode="ayah_flow" type="button">
-                    Ayah Flow
-                  </button>
-                  <button class="seg-btn" data-playback-mode="word_rescue" type="button">
-                    Word Rescue
-                  </button>
-                </div>
-              </div>
-
-              <div class="control-group">
-                <span class="control-label">Translation <kbd class="kbd-hint" title="Press T to toggle">T</kbd></span>
-                <div class="segmented" role="group" aria-label="Translation Toggle">
-                  <button class="seg-btn active" data-translation="20" type="button">
-                    Saheeh Intl
-                  </button>
-                  <button class="seg-btn" data-translation="85" type="button">
-                    Abdel Haleem
-                  </button>
+                  <input id="yOffsetSlider" type="range" min="0.000" max="0.250" step="0.005" value="0.060" />
                 </div>
               </div>
             </div>
+          </details>
 
-            <div class="resume-banner" id="resumeBanner">
-              <div class="resume-banner-info">
-                <i data-lucide="bookmark-check" style="width: 16px; height: 16px; color: var(--accent-gold);"></i>
-                <span id="resumeBannerText">Resume Surah Al-Fatihah, Ayah 1 (Page 1)</span>
-              </div>
-              <div class="resume-banner-actions">
-                <button class="user-action-btn" id="btnResumeJump" type="button">Resume</button>
-                <button class="user-action-btn" id="btnResumeDismiss" type="button"
-                  aria-label="Dismiss resume banner">&times;</button>
+          <div class="toast-bar">
+            <span>Status</span>
+            <span class="toast-msg" id="statusMessage">Ready</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Live Mushaf Reader & Translation -->
+      <section class="panel">
+        <div class="reader-toolbar">
+          <div class="control-group">
+            <span class="control-label">Page</span>
+            <button class="btn btn-nav-page" id="btnPrevPage" type="button" title="Previous Page / Spread (ArrowRight)">
+              <span>Prev</span>
+              <kbd class="kbd-hint">→</kbd>
+            </button>
+            <input id="pageInput" class="input-control input-page" type="number" min="1" max="604" value="1" />
+            <button class="btn btn-icon" id="btnGoPage" type="button" title="Go to Page">Go</button>
+            <button class="btn btn-nav-page" id="btnNextPage" type="button" title="Next Page / Spread (ArrowLeft)">
+              <kbd class="kbd-hint">←</kbd>
+              <span>Next</span>
+            </button>
+            <span class="spread-badge" id="spreadLabel">Spread: Pages 1 – 2</span>
+          </div>
+
+          <div class="control-group">
+            <button class="btn btn-compact btn-spread active" id="btnSpreadToggle" type="button" aria-pressed="true"
+              title="Toggle Two-Page Spread Calibration">
+              <i data-lucide="book-open" style="width: 14px; height: 14px;"></i>
+              <span>Two-Page Spread</span>
+            </button>
+            <button class="btn btn-compact btn-layout-toggle active" id="btnLayoutToggle" type="button"
+              aria-pressed="true" title="Switch between side-by-side Book Spread and Stacked pages">
+              <i data-lucide="columns-2" style="width: 14px; height: 14px;"></i>
+              <span id="layoutToggleLabel">Book Spread</span>
+            </button>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label" for="reciterSelect">Reciter</label>
+            <select id="reciterSelect" class="select-control"></select>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">Tap Mode</span>
+            <div class="segmented" role="group" aria-label="Word Tap Playback Mode">
+              <button class="seg-btn active" data-playback-mode="ayah_flow" type="button">
+                Ayah Flow
+              </button>
+              <button class="seg-btn" data-playback-mode="word_rescue" type="button">
+                Word Rescue
+              </button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">Translation <kbd class="kbd-hint" title="Press T to toggle">T</kbd></span>
+            <div class="segmented" role="group" aria-label="Translation Toggle">
+              <button class="seg-btn active" data-translation="20" type="button">
+                Saheeh Intl
+              </button>
+              <button class="seg-btn" data-translation="85" type="button">
+                Abdel Haleem
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="resume-banner" id="resumeBanner">
+          <div class="resume-banner-info">
+            <i data-lucide="bookmark-check" style="width: 16px; height: 16px; color: var(--accent-gold);"></i>
+            <span id="resumeBannerText">Resume Surah Al-Fatihah, Ayah 1 (Page 1)</span>
+          </div>
+          <div class="resume-banner-actions">
+            <button class="user-action-btn" id="btnResumeJump" type="button">Resume</button>
+            <button class="user-action-btn" id="btnResumeDismiss" type="button"
+              aria-label="Dismiss resume banner">&times;</button>
+          </div>
+        </div>
+
+        <div class="mushaf-context-bar" id="mushafContextBar">
+          <div class="context-surah-group">
+            <span class="ornament-diamond" aria-hidden="true"></span>
+            <span class="context-surah-name" id="surahContextLabel">Surah Al-Fatihah</span>
+          </div>
+          <div class="context-meta-group">
+            <span class="juz-pill" id="juzContextLabel">Juz 1</span>
+          </div>
+        </div>
+
+        <div class="panel-body">
+          <div class="mushaf-stage" id="mushafStage">
+            <div class="mushaf-meta">
+              <span id="pageTitle">Page 1</span>
+              <span id="verseCountLabel">0 verses</span>
+            </div>
+            <div class="mushaf-scroll">
+              <div class="mushaf-text" id="mushafText" dir="rtl" lang="ar">
+                Loading Mushaf page…
               </div>
             </div>
+          </div>
 
-            <div class="mushaf-context-bar" id="mushafContextBar">
-              <div class="context-surah-group">
-                <span class="ornament-diamond" aria-hidden="true"></span>
-                <span class="context-surah-name" id="surahContextLabel">Surah Al-Fatihah</span>
+          <article class="translation-card">
+            <div class="translation-head">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="verse-chip" id="translationVerseKey">Verse —</span>
+                <button class="bookmark-btn" id="btnBookmarkVerse" type="button" title="Bookmark this verse">
+                  <i data-lucide="bookmark" style="width: 13px; height: 13px;"></i>
+                  <span id="bookmarkBtnLabel">Bookmark</span>
+                </button>
               </div>
-              <div class="context-meta-group">
-                <span class="juz-pill" id="juzContextLabel">Juz 1</span>
-              </div>
+              <span class="translator-label" id="translatorName">Saheeh International</span>
             </div>
-
-            <div class="panel-body">
-              <div class="mushaf-stage" id="mushafStage">
-                <div class="mushaf-meta">
-                  <span id="pageTitle">Page 1</span>
-                  <span id="verseCountLabel">0 verses</span>
-                </div>
-                <div class="mushaf-scroll">
-                  <div class="mushaf-text" id="mushafText" dir="rtl" lang="ar">
-                    Loading Mushaf page…
-                  </div>
-                </div>
-              </div>
-
-              <article class="translation-card">
-                <div class="translation-head">
-                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <span class="verse-chip" id="translationVerseKey">Verse —</span>
-                    <button class="bookmark-btn" id="btnBookmarkVerse" type="button" title="Bookmark this verse">
-                      <i data-lucide="bookmark" style="width: 13px; height: 13px;"></i>
-                      <span id="bookmarkBtnLabel">Bookmark</span>
-                    </button>
-                  </div>
-                  <span class="translator-label" id="translatorName">Saheeh International</span>
-                </div>
-                <p class="translation-body" id="translationBody">
-                  Point at any verse or tap any word in the Mushaf to hear recitation.
-                </p>
-              </article>
-            </div>
-          </section>
-        </main>
+            <p class="translation-body" id="translationBody">
+              Point at any verse or tap any word in the Mushaf to hear recitation.
+            </p>
+          </article>
+        </div>
+      </section>
+    </main>
   </div>
 
   <script>
@@ -2321,6 +2461,8 @@
       pageDetectBadge: document.getElementById("pageDetectBadge"),
       videoStage: document.getElementById("videoStage"),
       videoFeed: document.getElementById("videoFeed"),
+      btnToggleVideoExpand: document.getElementById("btnToggleVideoExpand"),
+      btnModalRecalibrate: document.getElementById("btnModalRecalibrate"),
       dashboardGrid: document.getElementById("dashboardGrid"),
       visionSidebar: document.getElementById("visionSidebar"),
       btnCollapseVision: document.getElementById("btnCollapseVision"),
@@ -2423,6 +2565,7 @@
       theme: normalizeThemeName(readStorage(STORAGE_KEYS.theme, "dark")),
       spreadLayout: readStorage(STORAGE_KEYS.spreadLayout, "book") === "stacked" ? "stacked" : "book",
       visionCollapsed: readStorage(STORAGE_KEYS.visionCollapsed, "false") === "true",
+      videoFullscreen: false,
       playbackMode: "ayah_flow",
       bookmarks: [],
       prevCalibrated: null,
@@ -2462,6 +2605,9 @@
 
     function setVisionSidebarCollapsed(collapsed, { persist = true } = {}) {
       const next = Boolean(collapsed);
+      if (next && clientState.videoFullscreen) {
+        setVideoFullscreen(false);
+      }
       clientState.visionCollapsed = next;
       if (ui.dashboardGrid) {
         ui.dashboardGrid.classList.toggle("is-vision-collapsed", next);
@@ -2484,6 +2630,41 @@
       }
       if (persist) {
         writeStorage(STORAGE_KEYS.visionCollapsed, next ? "true" : "false");
+      }
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+    }
+
+    function updateVideoAspect() {
+      if (!ui.videoFeed || !ui.videoStage) return;
+      const w = ui.videoFeed.naturalWidth;
+      const h = ui.videoFeed.naturalHeight;
+      if (w > 0 && h > 0) {
+        ui.videoStage.style.setProperty("--video-aspect", String(w / h));
+      }
+    }
+
+    function setVideoFullscreen(fullscreen) {
+      const next = Boolean(fullscreen);
+      if (next && clientState.visionCollapsed) {
+        setVisionSidebarCollapsed(false, { persist: false });
+      }
+      clientState.videoFullscreen = next;
+      updateVideoAspect();
+
+      if (ui.videoStage) {
+        ui.videoStage.classList.toggle("is-fullscreen", next);
+      }
+      if (ui.btnToggleVideoExpand) {
+        ui.btnToggleVideoExpand.setAttribute("aria-expanded", next ? "true" : "false");
+        ui.btnToggleVideoExpand.setAttribute(
+          "title",
+          next ? "Return live feed to original size (Esc)" : "Make live feed full screen to calibrate"
+        );
+        ui.btnToggleVideoExpand.innerHTML = next
+          ? '<i data-lucide="minimize-2" style="width: 14px; height: 14px;"></i><span>Exit Full Screen</span>'
+          : '<i data-lucide="maximize-2" style="width: 14px; height: 14px;"></i><span>Full Screen</span>';
       }
       if (window.lucide) {
         window.lucide.createIcons();
@@ -3380,6 +3561,17 @@
     ui.btnReplay.addEventListener("click", () => apiPost("/api/action", { action: "replay" }).then(applyState).catch(() => { }));
     ui.btnStop.addEventListener("click", () => apiPost("/api/action", { action: "stop" }).then(applyState).catch(() => { }));
     ui.btnRecalibrate.addEventListener("click", () => apiPost("/api/action", { action: "recalibrate" }).then(applyState).catch(() => { }));
+    if (ui.btnModalRecalibrate) {
+      ui.btnModalRecalibrate.addEventListener("click", () => apiPost("/api/action", { action: "recalibrate" }).then(applyState).catch(() => { }));
+    }
+    if (ui.btnToggleVideoExpand) {
+      ui.btnToggleVideoExpand.addEventListener("click", () => {
+        setVideoFullscreen(!clientState.videoFullscreen);
+      });
+    }
+    if (ui.videoFeed) {
+      ui.videoFeed.addEventListener("load", updateVideoAspect);
+    }
     ui.btnAutoPageDetect.addEventListener("click", () => {
       const current = !(clientState.latestPayload && clientState.latestPayload.auto_page_detect === false);
       apiPost("/api/settings", { auto_page_detect: !current }).then(applyState).catch(() => { });
@@ -3511,6 +3703,12 @@
           target.tagName === "SELECT" ||
           target.isContentEditable)
       ) {
+        return;
+      }
+
+      if (evt.key === "Escape" && clientState.videoFullscreen) {
+        evt.preventDefault();
+        setVideoFullscreen(false);
         return;
       }
 
