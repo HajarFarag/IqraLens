@@ -1434,7 +1434,7 @@ async def auth_signup(req: SignupRequest, response: Response) -> dict[str, Any]:
             email=req.email,
             password=req.password,
             accept_terms=req.accept_terms,
-            initial_theme=req.theme or "dark",
+            initial_theme=req.theme or "light",
         )
     except UserStoreError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

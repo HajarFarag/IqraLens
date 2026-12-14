@@ -67,11 +67,11 @@ def _hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-def normalize_theme(value: Any, default: str = "dark") -> str:
+def normalize_theme(value: Any, default: str = "light") -> str:
     raw = str(value or "").strip().lower()
     if raw in ("light", "parchment"):
         return "light"
-    if raw in ("dark", "emerald"):
+    if raw in ("dark", "emerald", "ink"):
         return "dark"
     return default
 
@@ -113,9 +113,9 @@ def default_calibration() -> dict[str, Any]:
     }
 
 
-def default_settings(theme: str = "dark") -> dict[str, Any]:
+def default_settings(theme: str = "light") -> dict[str, Any]:
     return {
-        "theme": normalize_theme(theme, default="dark"),
+        "theme": normalize_theme(theme, default="light"),
         "reciter_id": 7,
         "translation_id": 20,
         "playback_mode": "ayah_flow",
@@ -206,7 +206,7 @@ class UserStore:
         email: str,
         password: str,
         accept_terms: bool = False,
-        initial_theme: str = "dark",
+        initial_theme: str = "light",
     ) -> dict[str, Any]:
         """Register a new user account with default progress, calibration, and settings."""
         fn = (first_name or "").strip()
@@ -482,7 +482,7 @@ class UserStore:
     @staticmethod
     def _merge_settings(target: dict[str, Any], patch: dict[str, Any]) -> None:
         if "theme" in patch and patch["theme"] is not None:
-            target["theme"] = normalize_theme(patch["theme"], default=target.get("theme", "dark"))
+            target["theme"] = normalize_theme(patch["theme"], default=target.get("theme", "light"))
 
         if "reciter_id" in patch and patch["reciter_id"] is not None:
             target["reciter_id"] = max(1, int(patch["reciter_id"]))
